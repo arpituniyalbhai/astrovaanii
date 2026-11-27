@@ -319,12 +319,17 @@ function ChatPage() {
 
           try {
             const json = JSON.parse(data);
+            const delta = json.choices?.[0]?.delta;
             // Groq's openai/gpt-oss-120b returns reasoning tokens in delta.reasoning with channel "analysis"
             // We ignore those and only process delta.content as the actual response
-            const token = json.choices?.[0]?.delta?.content;
+            const token = delta?.content;
             if (token) {
               full += token;
               onToken(full);
+            }
+            // Debug: log delta structure to understand the format
+            if (process.env.NODE_ENV === "development" && delta && Object.keys(delta).length > 0) {
+              console.log("Delta keys:", Object.keys(delta), "delta:", delta);
             }
           } catch (e) {
             console.error("Error parsing stream data:", data, e);

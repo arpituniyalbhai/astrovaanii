@@ -241,9 +241,10 @@ export function VedicTarotReading() {
             if (payload === "[DONE]") continue;
             try {
               const parsed = JSON.parse(payload);
+              const delta = parsed.choices?.[0]?.delta;
               // Groq's openai/gpt-oss-120b returns reasoning tokens in delta.reasoning with channel "analysis"
               // We ignore those and only process delta.content as the actual response
-              const token = parsed.choices?.[0]?.delta?.content;
+              const token = delta?.content;
               if (token) {
                 fullReading += token;
               }
