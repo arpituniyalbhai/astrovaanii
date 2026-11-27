@@ -28,6 +28,7 @@ async function handleFollowUp(request: Request) {
     },
     body: JSON.stringify({
       model: "openai/gpt-oss-120b",
+      include_reasoning: true,
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         { role: "user", content: prompt },

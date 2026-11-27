@@ -443,6 +443,7 @@ async function handleStream(request: Request) {
         temperature: 0.6,
         max_tokens: isTarotReading ? 520 : 400,
         stream: true,
+        include_reasoning: true,
       }),
       signal: controller.signal,
     });

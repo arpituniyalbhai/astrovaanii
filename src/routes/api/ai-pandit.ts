@@ -75,6 +75,7 @@ async function handleAiPandit(request: Request) {
         },
         body: JSON.stringify({
           model: "openai/gpt-oss-120b",
+          include_reasoning: true,
           temperature: 0.4,
           max_tokens: 600,
           messages: [

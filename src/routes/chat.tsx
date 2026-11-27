@@ -30,6 +30,7 @@ interface Message {
   id: string;
   type: "user" | "bot";
   content: string;
+  reasoning?: string;
   timestamp: Date;
 }
 
@@ -256,7 +257,7 @@ function ChatPage() {
     content: string,
     history: Message[],
     conversationId: string,
-    onToken: (full: string) => void
+    onToken: (full: string, reasoning: string) => void
   ): Promise<void> => {
     const local = JSON.parse(localStorage.getItem("userData") || "{}");
     const chatMessages: { role: "user" | "assistant"; content: string }[] = [
@@ -300,6 +301,7 @@ function ChatPage() {
     const decoder = new TextDecoder();
     let buffer = "";
     let full = "";
+    let fullReasoning = "";
 
     while (true) {
       const { done, value } = await reader.read();
@@ -320,17 +322,16 @@ function ChatPage() {
           try {
             const json = JSON.parse(data);
             const delta = json.choices?.[0]?.delta;
-            // Groq's openai/gpt-oss-120b returns reasoning tokens in delta.reasoning with channel "analysis"
-            // We ignore those and only process delta.content as the actual response
-            const token = delta?.content;
-            if (token) {
-              full += token;
-              onToken(full);
+            // Groq's openai/gpt-oss-120b returns reasoning in delta.reasoning and content in delta.content
+            const content = delta?.content;
+            const reasoning = delta?.reasoning;
+            if (content) {
+              full += content;
             }
-            // Debug: log delta structure to understand the format
-            if (process.env.NODE_ENV === "development" && delta && Object.keys(delta).length > 0) {
-              console.log("Delta keys:", Object.keys(delta), "delta:", delta);
+            if (reasoning) {
+              fullReasoning += reasoning;
             }
+            onToken(full, fullReasoning);
           } catch (e) {
             console.error("Error parsing stream data:", data, e);
           }
@@ -370,17 +371,17 @@ function ChatPage() {
     setIsTyping(true);
     const botIdRef = { current: null as string | null };
 
-    streamToVaanii(initialQuestion, [], convId, (full) => {
+    streamToVaanii(initialQuestion, [], convId, (full, reasoning) => {
       if (!botIdRef.current) {
         botIdRef.current = (Date.now() + 1).toString();
         setIsTyping(false);
         setMessages((prev) => [
           ...prev,
-          { id: botIdRef.current!, type: "bot", content: stripMarkdown(full), timestamp: new Date() },
+          { id: botIdRef.current!, type: "bot", content: stripMarkdown(full), reasoning, timestamp: new Date() },
         ]);
       } else {
         setMessages((prev) =>
-          prev.map((m) => m.id === botIdRef.current ? { ...m, content: stripMarkdown(full) } : m)
+          prev.map((m) => m.id === botIdRef.current ? { ...m, content: stripMarkdown(full), reasoning } : m)
         );
       }
     }).then(() => {
@@ -445,17 +446,17 @@ function ChatPage() {
     const botIdRef = { current: null as string | null };
 
     setIsTyping(true);
-    streamToVaanii(userMessage.content, currentHistory, convId, (full) => {
+    streamToVaanii(userMessage.content, currentHistory, convId, (full, reasoning) => {
       if (!botIdRef.current) {
         botIdRef.current = (Date.now() + 1).toString();
         setIsTyping(false);
         setMessages((prev) => [
           ...prev,
-          { id: botIdRef.current!, type: "bot", content: stripMarkdown(full), timestamp: new Date() },
+          { id: botIdRef.current!, type: "bot", content: stripMarkdown(full), reasoning, timestamp: new Date() },
         ]);
       } else {
         setMessages((prev) =>
-          prev.map((m) => (m.id === botIdRef.current ? { ...m, content: stripMarkdown(full) } : m))
+          prev.map((m) => (m.id === botIdRef.current ? { ...m, content: stripMarkdown(full), reasoning } : m))
         );
       }
     })
@@ -739,6 +740,11 @@ function ChatPage() {
                       >
                         {message.type === "bot" ? (
                           <div className="space-y-3">
+                            {message.reasoning && (
+                              <div className="text-xs text-muted-foreground/60 whitespace-pre-wrap leading-relaxed">
+                                {message.reasoning}
+                              </div>
+                            )}
                             {formatAssistantContent(message.content).map((paragraph, i) => (
                               <p key={i} className="whitespace-pre-wrap">
                                 <AstrologyHighlightedText text={paragraph} />

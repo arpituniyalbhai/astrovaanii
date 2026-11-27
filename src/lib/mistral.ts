@@ -85,6 +85,7 @@ export async function askMistral(
       messages: [...systemMessages, ...messages],
       temperature: 0.7,
       max_tokens: 450,
+      include_reasoning: true,
     }),
     signal: controller.signal,
   });

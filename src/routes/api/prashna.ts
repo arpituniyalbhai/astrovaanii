@@ -158,6 +158,7 @@ async function answerPrashna(request: Request) {
         },
         body: JSON.stringify({
           model: "openai/gpt-oss-120b",
+          include_reasoning: true,
           temperature: 0.45,
           max_tokens: 700,
           messages: [
