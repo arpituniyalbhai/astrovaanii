@@ -424,7 +424,7 @@ async function handleStream(request: Request) {
   }
 
   const API_KEY = process.env.GROQ_API_KEY;
-  const MODEL = "openai/gpt-oss-120b";
+  const MODEL = "llama-3.3-70b-versatile";
   const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 
   const controller = new AbortController();
