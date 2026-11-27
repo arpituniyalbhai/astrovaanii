@@ -17,17 +17,17 @@ async function handleFollowUp(request: Request) {
     lang?: string;
   };
 
-  const API_KEY = process.env.MISTRAL_API_KEY;
+  const API_KEY = process.env.GROQ_API_KEY;
   const prompt = `User asked: ${question}\n\nAnswer given: ${answer.slice(0, 600)}\n\nGenerate 2 follow-up questions in ${lang === "hi" ? "Hindi" : "English"}.`;
 
-  const res = await fetch("https://api.mistral.ai/v1/chat/completions", {
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${API_KEY}`,
     },
     body: JSON.stringify({
-      model: "ministral-14b-latest",
+      model: "openai/gpt-oss-120b",
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         { role: "user", content: prompt },

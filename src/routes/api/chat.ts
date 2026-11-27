@@ -423,9 +423,9 @@ async function handleStream(request: Request) {
     systemMessages.push({ role: "system", content: lines.join("\n") });
   }
 
-  const API_KEY = process.env.AI_GATEWAY_API_KEY;
-  const MODEL = "google/gemini-2.5-flash-lite";
-  const ENDPOINT = "https://ai-gateway.vercel.sh/v1/chat/completions";
+  const API_KEY = process.env.GROQ_API_KEY;
+  const MODEL = "openai/gpt-oss-120b";
+  const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25000);
@@ -450,7 +450,7 @@ async function handleStream(request: Request) {
 
     if (!gatewayRes.ok) {
       const text = await gatewayRes.text();
-      // Refund credit on AI Gateway API error
+      // Refund credit on Groq API error
       if (userRef) {
         try {
           await updateDoc(userRef, { questionsRemaining: increment(1) });
@@ -492,7 +492,7 @@ async function handleStream(request: Request) {
     return new Response(gatewayRes.body, { headers });
   } catch (err) {
     clearTimeout(timeout);
-    console.error("AI Gateway API error:", err);
+    console.error("Groq API error:", err);
     // Refund credit on network/fetch error
     if (userRef) {
       try {

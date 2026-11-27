@@ -105,7 +105,7 @@ async function generateReport(request: Request) {
         { status: 401 },
       );
     }
-    const apiKey = process.env.MISTRAL_API_KEY;
+    const apiKey = process.env.GROQ_API_KEY;
     if (!apiKey) {
       throw new Error("AI report service is not configured.");
     }
@@ -131,14 +131,14 @@ async function generateReport(request: Request) {
     const timeout = setTimeout(() => controller.abort(), 75_000);
 
     try {
-      const response = await fetch("https://api.mistral.ai/v1/chat/completions", {
+      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model: "ministral-14b-latest",
+          model: "openai/gpt-oss-120b",
           messages: [
             { role: "system", content: REPORT_PROMPTS[body.reportType] },
             {

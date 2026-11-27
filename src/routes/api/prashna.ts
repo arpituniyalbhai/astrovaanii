@@ -137,7 +137,7 @@ async function answerPrashna(request: Request) {
     });
     const categoryConfig = categories[category];
     const chartSummary = assessChart(chart, categoryConfig.houses);
-    const apiKey = process.env.MISTRAL_API_KEY;
+    const apiKey = process.env.GROQ_API_KEY;
 
     if (!apiKey) {
       return Response.json(
@@ -150,14 +150,14 @@ async function answerPrashna(request: Request) {
     const timeout = setTimeout(() => controller.abort(), 35_000);
 
     try {
-      const response = await fetch("https://api.mistral.ai/v1/chat/completions", {
+      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model: "ministral-14b-latest",
+          model: "openai/gpt-oss-120b",
           temperature: 0.45,
           max_tokens: 700,
           messages: [

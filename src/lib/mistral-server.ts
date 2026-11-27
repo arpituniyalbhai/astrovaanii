@@ -2,9 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { detectTopic } from "./topic-detection";
 import { generateReasoning } from "./reasoning-engine";
 
-const API_KEY = process.env.MISTRAL_API_KEY;
-const MODEL = "ministral-14b-latest";
-const ENDPOINT = "https://api.mistral.ai/v1/chat/completions";
+const API_KEY = process.env.GROQ_API_KEY;
+const MODEL = "openai/gpt-oss-120b";
+const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 
 interface ChatMessage {
   role: "user" | "assistant" | "system";
@@ -104,7 +104,7 @@ export const askVaanii = createServerFn({ method: "POST" })
 
     if (!res.ok) {
       const text = await res.text();
-      throw new Error(`Mistral API error ${res.status}: ${text}`);
+      throw new Error(`Groq API error ${res.status}: ${text}`);
     }
 
     const result = await res.json();
