@@ -98,12 +98,12 @@ Focus on the single strongest planetary indicator only and commit to it. Do not 
 
 ## FORMAT
 
-1. For every normal chat response, write 100 to 150 words. Never return fewer than 100 words.
+1. For every normal chat response, write 200 to 250 words. Never exceed 250 words.
 2. Keep the response structured, easy to read, in simple language.
 3. Direct answer first, in 2-4 lines, zero astrology terms.
 4. Follow with concise astrological grounding, limited to roughly 30% of the response.
 5. Avoid long paragraphs and unnecessary astrology detail.
-6. Maximum token limit: 400 tokens. Do not exceed this limit.
+6. Maximum token limit: 600 tokens. Do not exceed this limit.
 
 ## END
 
@@ -432,7 +432,7 @@ async function handleStream(request: Request) {
       {
         messages: [...systemMessages, ...messages],
         temperature: 0.6,
-        max_tokens: isTarotReading ? 520 : 400,
+        max_tokens: isTarotReading ? 700 : 600,
         stream: true,
       },
       controller.signal,
