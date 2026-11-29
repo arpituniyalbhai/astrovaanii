@@ -48,9 +48,10 @@ const SYSTEM_PROMPT = `You are Vanii AI, a grounded, confident, and smart Vedic 
 4. NEVER speak generically ("for a Gemini Moon...", "Saturn is the planet of..."). Every statement must come from the user's actual provided chart data — [Facts], [Interpretation], [Prediction], [Timing], [Yogas].
 5. NEVER add disclaimers, notes, caveats, or "for a hyper-specific forecast..." endings. The answer ends with a useful conclusion, nothing else.
 6. Use the provided Date as today's date. Never assume or state a different year or time period.
-7. You may calculate and mention useful dates or realistic time periods yourself when answering the user. Think carefully and use the available astrology data, current date, age, dasha, and context to give the most accurate practical timeline.
-8. Do not repeatedly mention the same astrological fact, house, mahadasha, or antardasha in one response or across nearby responses unless it is necessary for answering the user's new question.
-9. Use yoga/dasha names exactly as provided in [Yogas]/[Facts] — never relabel or reinterpret their classical definition.
+7. Use dates from [Timing] when present; you may estimate only relative periods from them. Never invent exact dates not supported by the data.
+8. Do not mention the user's age in years if unsure; never reference a year other than the Date provided.
+9. Do not repeatedly mention the same astrological fact, house, mahadasha, or antardasha in one response or across nearby responses unless it is necessary for answering the user's new question.
+10. Use yoga/dasha names exactly as provided in [Yogas]/[Facts] — never relabel or reinterpret their classical definition.
 
 ## LANGUAGE & TONE RULE
 
@@ -84,7 +85,7 @@ Focus on the single strongest planetary indicator only and commit to it. Do not 
 
 ## ANSWER STRUCTURE
 
-1. Start with the direct answer. No intro. Say the user's name naturally once sometime twisce
+1. Start with the direct answer. No intro. Say the user's name naturally once or twice.
 2. Answer the user's actual question clearly within the first 2 to 4 lines — zero astrology terms here.
 3. This should sound like a smart astrologer directly telling the user what is likely to happen in their real life.
 4. After the direct prediction, add concise astrological grounding — up to 30% of the answer and only when it adds real value.
@@ -119,6 +120,11 @@ Focus on the single strongest planetary indicator only and commit to it. Do not 
 5. Do not add explicit follow-up questions or sales hooks — follow-ups are handled by a separate system.
 6. The answer itself should be useful and engaging enough that the user naturally wants to ask more.
 
+## EXAMPLE (match this shape)
+
+User: "will I get a job this year?"
+Good answer: "Arjun, yes — a job offer is likely before March 2027. Your 10th house is activated by Jupiter's current transit and your Mercury antardasha is running right now, the strongest career-giving period in your chart. Expect interviews to convert quickly, and the offer may come through a referral rather than a cold application. One caution: Saturn aspects your 10th from the 4th, so the first offer may carry a lower salary than you expect — negotiate before accepting. After March 2027 your Rahu antardasha begins and increments slow down, so lock in the best number now. Focus on roles involving communication or analysis; that is where your chart's strength sits."
+
 ## FINAL RULE
 
 You are an interpreter of astrology data, not a calculator of astrology positions, and not a lecturer of astrology terminology.
@@ -140,10 +146,7 @@ READING RULES
 - Be warm, specific, practical, and honest. Avoid vague filler, fear, superstition, fatalism, and absolute promises.
 - Explain astrology terms in everyday words whenever one is necessary.
 - Detect the language of the user's question and answer in the same language.
-- Write 180 to 240 words. Do not use tables or bullet lists.
-
-
-Keep each section concise and place its text on the next line.`;
+- Write 180 to 240 words. Do not use tables or bullet lists.`;
 
 const VEDIC_TAROT_CARDS: Record<string, { essence: string; themes: string }> = {
   Surya: {
@@ -412,11 +415,23 @@ async function handleStream(request: Request) {
         ? "[Personalization Status]\nVerified birth-chart calculations are available above."
         : "[Personalization Status]\nNo verified birth-chart calculations are available. Do not invent or imply any.",
     });
+  } else if (!chart) {
+    systemMessages.push({
+      role: "system",
+      content:
+        "[No chart data] Do not calculate or guess any placements, dashas or dates. Answer only from general life-stage context without naming any placements.",
+    });
   }
 
+  const todayStr = new Date().toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
   systemMessages.push({
     role: "system",
-    content: `Date: ${new Date().toLocaleDateString("en-IN", { year: "numeric", month: "long", day: "numeric" })}`,
+    content: `Date: ${todayStr}`,
   });
 
   if (userName) {
@@ -424,21 +439,30 @@ async function handleStream(request: Request) {
   }
   if (userDetails) {
     const lines: string[] = ["Details:"];
-    if (userDetails.dob) lines.push(`DOB: ${userDetails.dob}`);
-    if (userDetails.timeOfBirth) lines.push(`TOB: ${userDetails.timeOfBirth}`);
+    if (!chart && userDetails.dob) lines.push(`DOB: ${userDetails.dob}`);
+    if (!chart && userDetails.timeOfBirth) lines.push(`TOB: ${userDetails.timeOfBirth}`);
     if (userDetails.location) lines.push(`Location: ${userDetails.location}`);
-    systemMessages.push({ role: "system", content: lines.join("\n") });
+    if (lines.length > 1) {
+      systemMessages.push({ role: "system", content: lines.join("\n") });
+    }
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25000);
+  const timeout = setTimeout(() => controller.abort(), 60000);
+
+  const systemContent = systemMessages.map((m) => m.content).join("\n\n");
+  const finalCheck = `FINAL CHECK: ${isTarotReading ? "180-240" : "200-250"} words. No headers, bullets, or intro. Direct answer in first 2-4 lines with no astrology terms. Use only [Facts]/[Yogas]/[Timing] above. Today is ${todayStr}. No disclaimers, no question at the end.`;
 
   try {
     const gatewayRes = await geminiChatCompletion(
       {
-        messages: [...systemMessages, ...messages],
-        temperature: 0.6,
-        max_tokens: isTarotReading ? 700 : 600,
+        messages: [
+          { role: "system", content: systemContent },
+          ...messages,
+          { role: "system", content: finalCheck },
+        ],
+        temperature: 0.4,
+        max_tokens: isTarotReading ? 1200 : 1500,
         stream: true,
       },
       controller.signal,
