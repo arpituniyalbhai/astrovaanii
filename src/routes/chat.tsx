@@ -321,14 +321,17 @@ function ChatPage() {
 
           try {
             const json = JSON.parse(data);
-            const delta = json.choices?.[0]?.delta;
-            // Groq's openai/gpt-oss-120b returns reasoning in delta.reasoning and content in delta.content
+            const choice = json.choices?.[0];
+            const delta = choice?.delta;
+            const message = choice?.message;
+            // With reasoning_format: "parsed", reasoning might be in message.reasoning or delta.reasoning
+            // Content is in delta.content
             const content = delta?.content;
-            const reasoning = delta?.reasoning;
+            const reasoning = delta?.reasoning || message?.reasoning;
             if (content) {
               full += content;
             }
-            if (reasoning) {
+            if (reasoning && !fullReasoning.includes(reasoning)) {
               fullReasoning += reasoning;
             }
             onToken(full, fullReasoning);

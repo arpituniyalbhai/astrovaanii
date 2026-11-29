@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { geminiChatCompletion } from "@/lib/gemini";
 
 const SYSTEM_PROMPT = `You are a follow-up question generator for a Vedic astrology chat.
 Return ONLY valid JSON: {"questions":["question one?","question two?"]}
@@ -17,25 +18,15 @@ async function handleFollowUp(request: Request) {
     lang?: string;
   };
 
-  const API_KEY = process.env.GROQ_API_KEY;
   const prompt = `User asked: ${question}\n\nAnswer given: ${answer.slice(0, 600)}\n\nGenerate 2 follow-up questions in ${lang === "hi" ? "Hindi" : "English"}.`;
 
-  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${API_KEY}`,
-    },
-    body: JSON.stringify({
-      model: "openai/gpt-oss-120b",
-      include_reasoning: true,
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: prompt },
-      ],
-      temperature: 0.7,
-      max_tokens: 120,
-    }),
+  const res = await geminiChatCompletion({
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: prompt },
+    ],
+    temperature: 0.7,
+    max_tokens: 120,
   });
 
   if (!res.ok) {

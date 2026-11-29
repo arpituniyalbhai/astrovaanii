@@ -1,10 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { detectTopic } from "./topic-detection";
 import { generateReasoning } from "./reasoning-engine";
-
-const API_KEY = process.env.GROQ_API_KEY;
-const MODEL = "openai/gpt-oss-120b";
-const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
+import { geminiChatCompletion } from "./gemini";
 
 interface ChatMessage {
   role: "user" | "assistant" | "system";
@@ -88,23 +85,17 @@ export const askVaanii = createServerFn({ method: "POST" })
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 25000);
 
-    const res = await fetch(ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${API_KEY}` },
-      body: JSON.stringify({
-        model: MODEL,
-        messages: [...systemMessages, ...messages],
-        temperature: 0.7,
-        max_tokens: 450,
-        safe_prompt: false,
-      }),
-      signal: controller.signal,
-    });
+    const res = await geminiChatCompletion({
+      messages: [...systemMessages, ...messages],
+      temperature: 0.7,
+      max_tokens: 450,
+      safe_prompt: false,
+    }, controller.signal);
     clearTimeout(timeout);
 
     if (!res.ok) {
       const text = await res.text();
-      throw new Error(`Groq API error ${res.status}: ${text}`);
+      throw new Error(`Gemini API error ${res.status}: ${text}`);
     }
 
     const result = await res.json();

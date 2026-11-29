@@ -12,6 +12,7 @@ import {
 } from "firebase/firestore";
 import { detectTopic } from "../../lib/topic-detection";
 import { generateReasoning } from "../../lib/reasoning-engine";
+import { geminiChatCompletion } from "../../lib/gemini";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCPEGp0ub5sUeRSHlcZuctNU9ieJmDwceo",
@@ -423,35 +424,24 @@ async function handleStream(request: Request) {
     systemMessages.push({ role: "system", content: lines.join("\n") });
   }
 
-  const API_KEY = process.env.GROQ_API_KEY;
-  const MODEL = "openai/gpt-oss-120b";
-  const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25000);
 
   try {
-    const gatewayRes = await fetch(ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: MODEL,
+    const gatewayRes = await geminiChatCompletion(
+      {
         messages: [...systemMessages, ...messages],
         temperature: 0.6,
         max_tokens: isTarotReading ? 520 : 400,
         stream: true,
-        include_reasoning: true,
-      }),
-      signal: controller.signal,
-    });
+      },
+      controller.signal,
+    );
     clearTimeout(timeout);
 
     if (!gatewayRes.ok) {
       const text = await gatewayRes.text();
-      // Refund credit on Groq API error
+      // Refund credit on Gemini API error
       if (userRef) {
         try {
           await updateDoc(userRef, { questionsRemaining: increment(1) });
@@ -493,7 +483,7 @@ async function handleStream(request: Request) {
     return new Response(gatewayRes.body, { headers });
   } catch (err) {
     clearTimeout(timeout);
-    console.error("Groq API error:", err);
+    console.error("Gemini API error:", err);
     // Refund credit on network/fetch error
     if (userRef) {
       try {

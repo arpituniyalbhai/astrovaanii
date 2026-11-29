@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { calculateChart, type ChartData } from "@/lib/chart-calc";
+import { geminiChatCompletion } from "@/lib/gemini";
 
 const categories = {
   career: { label: "Career and work", houses: [10, 6, 11] },
@@ -137,28 +138,12 @@ async function answerPrashna(request: Request) {
     });
     const categoryConfig = categories[category];
     const chartSummary = assessChart(chart, categoryConfig.houses);
-    const apiKey = process.env.GROQ_API_KEY;
-
-    if (!apiKey) {
-      return Response.json(
-        { error: "The Prashna reading service is not configured." },
-        { status: 503 },
-      );
-    }
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 35_000);
 
     try {
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: "openai/gpt-oss-120b",
-          include_reasoning: true,
+      const response = await geminiChatCompletion({
           temperature: 0.45,
           max_tokens: 700,
           messages: [
@@ -181,9 +166,9 @@ async function answerPrashna(request: Request) {
               }),
             },
           ],
-        }),
-        signal: controller.signal,
-      });
+        },
+        controller.signal,
+      );
 
       if (!response.ok) {
         console.error("Prashna AI request failed:", await response.text());

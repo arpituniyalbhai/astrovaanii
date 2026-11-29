@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { calculateChart, type ChartData } from "@/lib/chart-calc";
+import { geminiChatCompletion } from "@/lib/gemini";
 
 const FREE_QUESTION_COOKIE = "astrovaanii_ai_pandit_used";
 
@@ -54,28 +55,11 @@ async function handleAiPandit(request: Request) {
       );
     }
 
-    const apiKey = process.env.GROQ_API_KEY;
-
-    if (!apiKey) {
-      return Response.json(
-        { error: "The AI Pandit service is not configured." },
-        { status: 503 },
-      );
-    }
-
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 35_000);
 
     try {
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: "openai/gpt-oss-120b",
-          include_reasoning: true,
+      const response = await geminiChatCompletion({
           temperature: 0.4,
           max_tokens: 600,
           messages: [
@@ -183,9 +167,9 @@ The engine gives you chart facts. You are free to turn them into a bold, specifi
               }),
             },
           ],
-        }),
-        signal: controller.signal,
-      });
+        },
+        controller.signal,
+      );
 
       if (!response.ok) {
         console.error("AI Pandit request failed:", await response.text());

@@ -3,6 +3,7 @@ import type {} from "@tanstack/react-start";
 import { getApps, initializeApp } from "firebase/app";
 import { doc, getFirestore, runTransaction } from "firebase/firestore";
 import { REPORT_PROMPTS, REPORT_TITLES, type ReportType } from "@/lib/report-prompts";
+import { geminiChatCompletion } from "@/lib/gemini";
 
 type ReportSection = {
   heading: string;
@@ -105,11 +106,6 @@ async function generateReport(request: Request) {
         { status: 401 },
       );
     }
-    const apiKey = process.env.GROQ_API_KEY;
-    if (!apiKey) {
-      throw new Error("AI report service is not configured.");
-    }
-
     const generatedAt = new Date();
     const currentDate = new Intl.DateTimeFormat("en-IN", {
       day: "numeric",
@@ -131,16 +127,8 @@ async function generateReport(request: Request) {
     const timeout = setTimeout(() => controller.abort(), 75_000);
 
     try {
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: "openai/gpt-oss-120b",
-          include_reasoning: true,
-          messages: [
+      const response = await geminiChatCompletion({
+        messages: [
             { role: "system", content: REPORT_PROMPTS[body.reportType] },
             {
               role: "user",
@@ -150,9 +138,9 @@ async function generateReport(request: Request) {
           response_format: { type: "json_object" },
           temperature: 0.55,
           max_tokens: 4_800,
-        }),
-        signal: controller.signal,
-      });
+        },
+        controller.signal,
+      );
 
       if (!response.ok) {
         const details = await response.text();

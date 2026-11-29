@@ -241,10 +241,13 @@ export function VedicTarotReading() {
             if (payload === "[DONE]") continue;
             try {
               const parsed = JSON.parse(payload);
-              const delta = parsed.choices?.[0]?.delta;
-              // Groq's openai/gpt-oss-120b returns reasoning in delta.reasoning and content in delta.content
+              const choice = parsed.choices?.[0];
+              const delta = choice?.delta;
+              const message = choice?.message;
+              // With reasoning_format: "parsed", reasoning might be in message.reasoning or delta.reasoning
+              // Content is in delta.content
               const content = delta?.content;
-              const reasoning = delta?.reasoning;
+              const reasoning = delta?.reasoning || message?.reasoning;
               if (content) {
                 fullReading += content;
               }
