@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { signOut } from "firebase/auth";
 import { auth, onUserDoc, getUserDoc } from "@/lib/firebase";
 import { clearAppStorage } from "@/lib/session";
@@ -11,6 +11,9 @@ import { FreeTools, FreeToolsNavButton } from "@/components/free-Tools";
 import { VedicTarotNavButton, VedicTarotReading } from "@/components/VedicTarotReading";
 import { ArrowUp, FileText } from "lucide-react";
 import { PricingDialog } from "@/components/PricingDialog";
+import relationshipReportImage from "@/assets/report-kundli.jpg";
+import wealthReportImage from "@/assets/report-wealth.jpg";
+import personalReportImage from "@/assets/report-pastlife.jpg";
 
 const suggestedQuestions = [
   "When does my chart open up for marriage?",
@@ -18,6 +21,36 @@ const suggestedQuestions = [
   "Is a change of field worth it for me this year?",
   "What is my running mahadasha bringing over the next year?",
 ];
+
+const DAILY_FREE_KEY = "vaanii_daily_free";
+const FREE_CLAIM_KEY = "vaanii_free_claimed";
+
+function localTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function initDailyFree(): { day: string; used: boolean } {
+  const today = localTodayKey();
+  if (typeof window === "undefined") return { day: today, used: false };
+  try {
+    const stored = JSON.parse(localStorage.getItem(DAILY_FREE_KEY) || "null");
+    if (stored && stored.day === today) return stored;
+    const fresh = { day: today, used: false };
+    localStorage.setItem(DAILY_FREE_KEY, JSON.stringify(fresh));
+    return fresh;
+  } catch {
+    return { day: today, used: false };
+  }
+}
+
+function formatCountdown(ms: number) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -61,6 +94,60 @@ function DashboardPage() {
     }
     return "";
   });
+  const [placeholderWord, setPlaceholderWord] = useState("career");
+  const [displayWord, setDisplayWord] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+  const wordIndexRef = useRef(0);
+  const charIndexRef = useRef(0);
+  const [dailyFree, setDailyFree] = useState(initDailyFree);
+  const [now, setNow] = useState(() => Date.now());
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  const words = ["your career path and growth", "love and relationships", "marriage and family life", "job opportunities and work", "money and financial decisions"];
+  const wordDisplayDuration = 2000;
+
+  useEffect(() => {
+    const speed = isDeleting ? 50 : 100;
+    const word = words[wordIndexRef.current];
+
+    const timeout = setTimeout(() => {
+      if (!isDeleting) {
+        if (charIndexRef.current < word.length) {
+          setDisplayWord(word.slice(0, charIndexRef.current + 1));
+          charIndexRef.current += 1;
+        } else {
+          setIsDeleting(true);
+          setTimeout(() => setIsDeleting(false), wordDisplayDuration);
+        }
+      } else {
+        if (charIndexRef.current > 0) {
+          setDisplayWord(word.slice(0, charIndexRef.current - 1));
+          charIndexRef.current -= 1;
+        } else {
+          setIsDeleting(false);
+          wordIndexRef.current = (wordIndexRef.current + 1) % words.length;
+          charIndexRef.current = 0;
+        }
+      }
+    }, speed);
+
+    return () => clearTimeout(timeout);
+  }, [displayWord, isDeleting, wordDisplayDuration]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(Date.now());
+      setDailyFree((prev) => {
+        const today = localTodayKey();
+        if (prev.day === today) return prev;
+        const fresh = { day: today, used: false };
+        localStorage.setItem(DAILY_FREE_KEY, JSON.stringify(fresh));
+        return fresh;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     // Get today's date in formatted string
@@ -166,16 +253,48 @@ function DashboardPage() {
       )
     : undefined;
 
+  const hasCredits = questionsRemaining > 0;
+  const freeUsedToday = dailyFree.day === localTodayKey() ? dailyFree.used : false;
+  const canClaimFree = !hasCredits && !freeUsedToday;
+  const nextMidnight = new Date();
+  nextMidnight.setHours(24, 0, 0, 0);
+  const countdown = formatCountdown(nextMidnight.getTime() - now);
+
+  const nextMahadasha = currentDasha
+    ? currentDasha.fullAntardashaTimeline.find(
+        (period) =>
+          period.mahadasha !== currentDasha.mahadasha.planet &&
+          new Date(period.start).getTime() > Date.now(),
+      )
+    : undefined;
+  const daysLeftInAntardasha = currentDasha
+    ? Math.max(
+        0,
+        Math.ceil(
+          (new Date(currentDasha.antardasha.end).getTime() - Date.now()) / 86400000,
+        ),
+      )
+    : 0;
+
+  const handleClaimFreeQuestion = () => {
+    const today = localTodayKey();
+    const updated = { day: today, used: true };
+    setDailyFree(updated);
+    localStorage.setItem(DAILY_FREE_KEY, JSON.stringify(updated));
+    localStorage.setItem(FREE_CLAIM_KEY, today);
+    navigate({ to: "/chat" });
+  };
+
   const askAboutDasha = (question: string) => {
     navigate({ to: "/chat", search: { draft: question } });
   };
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-background grain">
+    <main className="relative min-h-screen bg-background grain overflow-x-hidden">
       <div className="orb h-[420px] w-[420px] bg-[color:var(--gold)] -left-32 -top-24" />
       <div className="orb h-[360px] w-[360px] bg-[color:var(--clay)] -right-24 bottom-0 opacity-40" />
 
-      <div className="relative z-10 flex h-screen">
+      <div className="relative z-10 flex flex-col md:flex-row min-h-screen">
         {/* Mobile sidebar overlay */}
         {isSidebarOpen && (
           <div
@@ -346,7 +465,7 @@ function DashboardPage() {
         </aside>
 
         {/* Desktop sidebar */}
-        <aside className="hidden md:flex w-64 flex-col border-r border-border bg-card/60 backdrop-blur-md">
+        <aside className="hidden md:flex w-64 flex-col border-r border-border bg-card/60 backdrop-blur-md h-screen sticky top-0">
           {/* Logo */}
           <div className="flex items-center gap-3 px-6 py-5 border-b border-border">
             <img src={brandIcon} alt="" width={32} height={32} className="h-8 w-8" />
@@ -598,23 +717,40 @@ function DashboardPage() {
 
         {/* Main content */}
         <div className="flex-1 flex flex-col">
-          {/* Mobile nav toggle (header removed) */}
-          <button
-            onClick={() => setIsSidebarOpen(true)}
-            aria-label="Open navigation"
-            className="fixed left-4 top-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card/95 text-muted-foreground shadow-lg backdrop-blur-md transition-colors hover:text-foreground md:hidden"
-          >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
+          {/* Mobile header */}
+          <header className="sticky top-0 z-40 flex items-center justify-between px-4 py-3 border-b border-border bg-card/95 backdrop-blur-md md:hidden">
+            <button
+              onClick={() => setIsSidebarOpen(true)}
+              aria-label="Open navigation"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background/80 text-muted-foreground hover:text-foreground transition-colors"
             >
-              <path d="M3 12h18M3 6h18M3 18h18" />
-            </svg>
-          </button>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path d="M3 12h18M3 6h18M3 18h18" />
+              </svg>
+            </button>
+            <Link to="/" className="flex items-center gap-2">
+              <img src={brandIcon} alt="" width={24} height={24} className="h-6 w-6" />
+              <span className="font-display text-base text-foreground">
+                Astro<span className="text-primary">Vaanii</span>
+              </span>
+            </Link>
+            <button
+              onClick={() => {
+                setIsSidebarOpen(false);
+                void handleSignOut();
+              }}
+              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Log out
+            </button>
+          </header>
 
           {/* Content area */}
           <div
@@ -634,6 +770,52 @@ function DashboardPage() {
                   </p>
                 </div>
 
+                {/* Daily free question */}
+                <div className="mb-6 rounded-2xl border border-gold/40 bg-gold/10 p-4">
+                  <div className="flex items-start gap-3">
+                    <span className="text-2xl leading-none">🎁</span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">
+                        Daily Free Question
+                      </p>
+                      {hasCredits ? (
+                        <p className="mt-1.5 text-sm text-foreground">
+                          You have{" "}
+                          <span className="font-semibold">
+                            {questionsRemaining} credit{questionsRemaining !== 1 ? "s" : ""}
+                          </span>{" "}
+                          remaining — please use your credits first.
+                        </p>
+                      ) : canClaimFree ? (
+                        <>
+                          <p className="mt-1.5 text-sm text-foreground">
+                            You're out of credits — claim your free daily question and ask
+                            Vaanii anything.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={handleClaimFreeQuestion}
+                            className="mt-3 rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground shadow-md shadow-primary/25 transition-opacity hover:opacity-90"
+                          >
+                            Claim free question
+                          </button>
+                        </>
+                      ) : (
+                        <p className="mt-1.5 text-sm text-foreground">
+                          Today's free question is used. Come back tomorrow for a new one.
+                        </p>
+                      )}
+                      <p className="mt-2.5 text-xs text-muted-foreground">
+                        Next free question in{" "}
+                        <span className="font-mono font-semibold text-foreground">
+                          {mounted ? countdown : "--:--:--"}
+                        </span>{" "}
+                        (refreshes daily at 12 AM)
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Input area */}
                 <div className="relative">
                   <div className="rounded-3xl border border-border bg-card/80 p-2 shadow-lg shadow-primary/10 transition-all focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/10">
@@ -642,7 +824,7 @@ function DashboardPage() {
                       value={inputValue}
                       onChange={(e) => setInputValue(e.target.value)}
                       onKeyDown={handleKeyPress}
-                      placeholder="Ask about your career, marriage, or the timing of a decision..."
+                      placeholder={`Ask about ${displayWord}`}
                       className="w-full resize-none bg-transparent px-4 pt-4 pb-2 text-base text-foreground placeholder:text-muted-foreground/60 outline-none"
                     />
                     <div className="flex flex-wrap items-center justify-end gap-2 px-2 pb-2">
@@ -680,6 +862,7 @@ function DashboardPage() {
                   </div>
 
                   {currentDasha && (
+                    <>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
                       <section className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-left">
                         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Your Current Dasha</p>
@@ -710,9 +893,104 @@ function DashboardPage() {
                         </section>
                       )}
                     </div>
+
+                    {/* Important astro timings */}
+                    <section className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-left">
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+                        Important Astro Timings
+                      </p>
+                      <ul className="mt-2.5 space-y-1.5 text-sm text-foreground">
+                        <li className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                          <span>
+                            Current {currentDasha.antardasha.planet} Antardasha ends{" "}
+                            {formatDashaDate(currentDasha.antardasha.end)} —{" "}
+                            <span className="font-semibold">{daysLeftInAntardasha} day{daysLeftInAntardasha !== 1 ? "s" : ""} left</span>
+                          </span>
+                        </li>
+                        {upcomingAntardasha && (
+                          <li className="flex items-start gap-2">
+                            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--gold)]" />
+                            <span>
+                              Next shift: <span className="font-semibold">{upcomingAntardasha.planet} Antardasha</span> begins{" "}
+                              {formatDashaDate(upcomingAntardasha.start)}
+                            </span>
+                          </li>
+                        )}
+                        {nextMahadasha && (
+                          <li className="flex items-start gap-2">
+                            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--clay)]" />
+                            <span>
+                              Next Mahadasha: <span className="font-semibold">{nextMahadasha.mahadasha}</span> begins{" "}
+                              {formatDashaDate(nextMahadasha.start)}
+                            </span>
+                          </li>
+                        )}
+                      </ul>
+                    </section>
+                    </>
                   )}
                 </div>
 
+                {/* Reports promo */}
+                <div className="mt-10 w-full">
+                  <h3 className="text-center font-display text-2xl text-foreground">
+                    In-Depth Astrology Reports
+                  </h3>
+                  <p className="mt-1 text-center text-sm text-muted-foreground">
+                    Personalized deep-dive reports crafted from your birth chart
+                  </p>
+                  <div className="mt-5 grid gap-4 sm:grid-cols-3">
+                    {[
+                      {
+                        title: "Relationship Report",
+                        label: "Love & connection",
+                        image: relationshipReportImage,
+                        alt: "Woman looking at a star-filled sky",
+                      },
+                      {
+                        title: "Wealth Report",
+                        label: "Money & career",
+                        image: wealthReportImage,
+                        alt: "Treasure chest filled with currency and leaves",
+                      },
+                      {
+                        title: "Personal Report",
+                        label: "Life & purpose",
+                        image: personalReportImage,
+                        alt: "Person walking through a timeline beneath a clock",
+                      },
+                    ].map((report) => (
+                      <Link
+                        key={report.title}
+                        to="/reports"
+                        className="group overflow-hidden rounded-2xl border border-border bg-card/80 transition-all hover:border-primary/40 hover:shadow-lg hover:shadow-primary/10"
+                      >
+                        <img
+                          src={report.image}
+                          alt={report.alt}
+                          className="h-36 w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                        <div className="p-3">
+                          <div className="font-display text-base text-foreground">
+                            {report.title}
+                          </div>
+                          <div className="mt-0.5 text-xs text-muted-foreground">
+                            {report.label}
+                          </div>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                  <div className="mt-4 text-center">
+                    <Link
+                      to="/reports"
+                      className="text-sm font-medium text-primary hover:underline"
+                    >
+                      Explore all reports &rarr;
+                    </Link>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -822,6 +1100,13 @@ function DashboardPage() {
               </div>
             )}
           </div>
+
+          {/* Footer */}
+          <footer className="border-t border-border/60 px-6 py-3 text-center">
+            <span className="text-[11px] font-medium uppercase tracking-[0.25em] text-muted-foreground/50">
+              Most Trusted Vedic Astrology Platform
+            </span>
+          </footer>
         </div>
       </div>
     </main>

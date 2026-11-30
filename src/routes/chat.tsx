@@ -1,8 +1,9 @@
-import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { Send } from "lucide-react";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { z } from "zod";
-import { auth, onUserDoc } from "@/lib/firebase";
+import { auth, onUserDoc, db } from "@/lib/firebase";
+import { collection, getDocs, orderBy, query } from "firebase/firestore";
 import vaaniiPersona from "@/assets/vaanii-persona.jpg";
 import brandIcon from "@/assets/astrovaanii-logo.png";
 import { VaaniiLoadingAnimation } from "@/components/VaaniiLoadingAnimation";
@@ -43,7 +44,38 @@ interface Conversation {
 }
 
 const STORAGE_KEY = "vaanii_conversations";
-const FREE_CHAT_USED_KEY = "vaanii_free_chat_used";
+const RATINGS_KEY = "vaanii_ratings";
+const BOOKMARKS_KEY = "vaanii_bookmarks";
+const DAILY_FREE_KEY = "vaanii_daily_free";
+const FREE_CLAIM_KEY = "vaanii_free_claimed";
+
+function localTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function hasFreeClaimToday() {
+  if (typeof window === "undefined") return false;
+  try {
+    return localStorage.getItem(FREE_CLAIM_KEY) === localTodayKey();
+  } catch {
+    return false;
+  }
+}
+
+interface Bookmark {
+  id: string;
+  question: string;
+  answer: string;
+  createdAt: number;
+}
+
+interface HistoryItem {
+  id: string;
+  question: string;
+  dateLabel: string;
+  creditsAfter: number | null;
+}
 
 function ChatPage() {
   const navigate = useNavigate();
@@ -58,11 +90,36 @@ function ChatPage() {
   const activeMessageRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const isSendingRef = useRef(false);
-  const isFirstAnswerRef = useRef(true);
   const currentQuestionRef = useRef(initialQuestion);
-  const typingStartRef = useRef(0);
-  const [isFreeUser, setIsFreeUser] = useState(false);
-  const [hasUsedFreeChat, setHasUsedFreeChat] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
+
+  const [ratings, setRatings] = useState<Record<string, "up" | "down">>(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      return JSON.parse(localStorage.getItem(RATINGS_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  });
+  const [bookmarks, setBookmarks] = useState<Bookmark[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      return JSON.parse(localStorage.getItem(BOOKMARKS_KEY) || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [sidebarView, setSidebarView] = useState<"chats" | "saved" | "history">("chats");
+  const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
+  const voiceSupported =
+    typeof window !== "undefined" &&
+    !!(
+      (window as unknown as Record<string, unknown>).SpeechRecognition ||
+      (window as unknown as Record<string, unknown>).webkitSpeechRecognition
+    );
 
   const [followUpSuggestions, setFollowUpSuggestions] = useState<Record<string, string[]>>({});
   const [activeMessageId, setActiveMessageId] = useState<string | null>(null);
@@ -192,6 +249,107 @@ function ChatPage() {
     }
   }, []);
 
+  useEffect(() => {
+    localStorage.setItem(RATINGS_KEY, JSON.stringify(ratings));
+  }, [ratings]);
+
+  useEffect(() => {
+    localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks));
+  }, [bookmarks]);
+
+  useEffect(() => {
+    return () => recognitionRef.current?.stop();
+  }, []);
+
+  const loadHistory = async () => {
+    const email =
+      auth.currentUser?.email ||
+      JSON.parse(localStorage.getItem("userData") || "{}").email;
+    if (!email) {
+      setHistoryLoaded(true);
+      return;
+    }
+    try {
+      const snap = await getDocs(
+        query(
+          collection(db, "Users", email.replace(/\./g, ","), "questions"),
+          orderBy("askedAt", "desc"),
+        ),
+      );
+      setHistoryItems(
+        snap.docs.map((d) => {
+          const data = d.data();
+          const raw = data.askedAt;
+          const date = raw?.toDate ? raw.toDate() : new Date(raw);
+          return {
+            id: d.id,
+            question: typeof data.question === "string" ? data.question : "",
+            dateLabel: Number.isNaN(date.getTime())
+              ? ""
+              : date.toLocaleDateString("en-IN", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                }),
+            creditsAfter:
+              typeof data.creditsRemainingAfter === "number"
+                ? data.creditsRemainingAfter
+                : null,
+          };
+        }),
+      );
+    } catch (err) {
+      console.error("Failed to load reading history:", err);
+    } finally {
+      setHistoryLoaded(true);
+    }
+  };
+
+  useEffect(() => {
+    if (sidebarView === "history" && !historyLoaded) {
+      void loadHistory();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sidebarView]);
+
+  const toggleVoiceInput = () => {
+    const SR =
+      (window as unknown as Record<string, unknown>).SpeechRecognition ||
+      (window as unknown as Record<string, unknown>).webkitSpeechRecognition;
+    if (!SR) return;
+
+    if (isListening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+
+    const recognition = new (SR as new () => {
+      lang: string;
+      interimResults: boolean;
+      continuous: boolean;
+      onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+      onend: (() => void) | null;
+      onerror: (() => void) | null;
+      start: () => void;
+      stop: () => void;
+    })();
+    recognition.lang = "en-IN";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.onresult = (e) => {
+      let transcript = "";
+      for (let i = 0; i < e.results.length; i++) {
+        transcript += e.results[i][0].transcript;
+      }
+      setInputValue(transcript);
+    };
+    recognition.onend = () => setIsListening(false);
+    recognition.onerror = () => setIsListening(false);
+    recognitionRef.current = recognition;
+    recognition.start();
+    setIsListening(true);
+  };
+
   // Open a specific saved conversation (e.g. linked from a tool reading page).
   const openedConversationRef = useRef<string | null>(null);
   useEffect(() => {
@@ -287,6 +445,19 @@ function ChatPage() {
 
     const email = auth.currentUser?.email || JSON.parse(localStorage.getItem('userData') || '{}').email;
 
+    let isFreeRequest = false;
+    try {
+      if (questionsRemaining <= 0 && hasFreeClaimToday()) {
+        isFreeRequest = true;
+        localStorage.removeItem(FREE_CLAIM_KEY);
+        const today = localTodayKey();
+        localStorage.setItem(
+          DAILY_FREE_KEY,
+          JSON.stringify({ day: today, used: true }),
+        );
+      }
+    } catch {}
+
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -297,6 +468,7 @@ function ChatPage() {
         userDetails: Object.keys(userDetails).length ? userDetails : undefined,
         email,
         conversationId,
+        isFree: isFreeRequest || undefined,
       }),
     });
 
@@ -416,7 +588,10 @@ function ChatPage() {
       isSendingRef.current = false;
       setIsTyping(false);
       const name = userNameRef.current;
-      if (err.message === "NO_CREDITS") return;
+      if (err.message === "NO_CREDITS") {
+        setShowCreditPopup(true);
+        return;
+      }
       const errorMsg = `Thank you for your question, ${name}! I'm analyzing your birth chart to provide you with an accurate reading. This may take a moment...`;
       if (botIdRef.current) {
         setMessages((prev) =>
@@ -434,37 +609,30 @@ function ChatPage() {
     });
   }, [initialQuestion]);
 
-  const handleSendMessage = () => {
-    if (!inputValue.trim() || isSendingRef.current) return;
-    if (questionsRemaining <= 0) {
-      setShowCreditPopup(true);
-      return;
-    }
+  const sendQuestion = (content: string, baseMessages: Message[], convId: string) => {
+    if (isSendingRef.current) return;
     isSendingRef.current = true;
-    
-    const convId = activeConversationId || Date.now().toString();
+
     if (!activeConversationId) {
       setActiveConversationId(convId);
     }
-    
+
     const userMessage: Message = {
       id: Date.now().toString(),
       type: "user",
-      content: inputValue,
+      content,
       timestamp: new Date(),
     };
     setActiveMessageId(userMessage.id);
-    setMessages((prev) => [...prev, userMessage]);
-    
-    currentQuestionRef.current = inputValue;
+    setMessages([...baseMessages, userMessage]);
+
+    currentQuestionRef.current = content;
     setInputValue("");
-    
-    const currentHistory = messages;
 
     const botIdRef = { current: null as string | null };
 
     setIsTyping(true);
-    streamToVaanii(userMessage.content, currentHistory, convId, (full, reasoning) => {
+    streamToVaanii(content, baseMessages, convId, (full, reasoning) => {
       if (!botIdRef.current) {
         botIdRef.current = (Date.now() + 1).toString();
         setIsTyping(false);
@@ -479,7 +647,6 @@ function ChatPage() {
       }
     })
       .then(() => {
-        console.log("Stream completed successfully");
         isSendingRef.current = false;
         const lastBotMsg = messagesRef.current.filter(m => m.type === "bot").at(-1);
         const lastUserMsg = messagesRef.current.filter(m => m.type === "user").at(-1);
@@ -492,11 +659,11 @@ function ChatPage() {
         }
       })
       .catch((err) => {
-        console.error("Chat error:", err);
         setIsTyping(false);
         isSendingRef.current = false;
         const name = userNameRef.current;
         if (err.message === "NO_CREDITS") {
+          setShowCreditPopup(true);
           return;
         }
         const errorMsg = `I'm sorry, ${name}. I'm having trouble connecting right now. Please try again.`;
@@ -512,9 +679,99 @@ function ChatPage() {
         }
       })
       .finally(() => {
-        console.log("Stream promise resolved (finally)");
         isSendingRef.current = false;
       });
+  };
+
+  const handleSendMessage = () => {
+    const content = inputValue.trim();
+    if (!content) return;
+    if (questionsRemaining <= 0 && !hasFreeClaimToday()) {
+      setShowCreditPopup(true);
+      return;
+    }
+    sendQuestion(content, messagesRef.current, activeConversationId || Date.now().toString());
+  };
+
+  const handleRegenerate = (botMessageId: string) => {
+    if (isSendingRef.current) return;
+    const msgs = messagesRef.current;
+    const botIndex = msgs.findIndex((m) => m.id === botMessageId);
+    if (botIndex <= 0) return;
+    const userMsg = msgs[botIndex - 1];
+    if (userMsg?.type !== "user") return;
+    const base = msgs.slice(0, botIndex - 1);
+    sendQuestion(userMsg.content, base, activeConversationId || Date.now().toString());
+  };
+
+  const copyMessage = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    setCopiedId(id);
+    window.setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 1500);
+  };
+
+  const rateMessage = (id: string, rating: "up" | "down") => {
+    setRatings((prev) => {
+      const next = { ...prev };
+      if (next[id] === rating) delete next[id];
+      else next[id] = rating;
+      return next;
+    });
+  };
+
+  const findQuestionFor = (botMessageId: string) => {
+    const msgs = messagesRef.current;
+    const index = msgs.findIndex((m) => m.id === botMessageId);
+    for (let i = index - 1; i >= 0; i--) {
+      if (msgs[i].type === "user") return msgs[i].content;
+    }
+    return "";
+  };
+
+  const toggleBookmark = (message: Message) => {
+    setBookmarks((prev) => {
+      if (prev.some((b) => b.id === message.id)) {
+        return prev.filter((b) => b.id !== message.id);
+      }
+      return [
+        {
+          id: message.id,
+          question: findQuestionFor(message.id),
+          answer: message.content,
+          createdAt: Date.now(),
+        },
+        ...prev,
+      ];
+    });
+  };
+
+  const deleteBookmark = (id: string) => {
+    setBookmarks((prev) => prev.filter((b) => b.id !== id));
+  };
+
+  const shareMessage = async (message: Message) => {
+    const question = findQuestionFor(message.id);
+    const text = question
+      ? `Q: ${question}\n\nA: ${message.content}`
+      : message.content;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "AstroVaanii reading", text });
+        return;
+      } catch {
+        return;
+      }
+    }
+    await copyMessage(message.id, text);
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -562,42 +819,74 @@ function ChatPage() {
               New Chat
             </button>
 
+            <SidebarTabs
+              view={sidebarView}
+              onChange={setSidebarView}
+              savedCount={bookmarks.length}
+            />
+
             <nav className="flex-1 overflow-y-auto px-4 py-4 space-y-1">
-              {conversations.length === 0 && (
-                <p className="text-xs text-muted-foreground px-3">No recent chats</p>
+              {sidebarView === "chats" && (
+                <>
+                  {conversations.length === 0 && (
+                    <p className="text-xs text-muted-foreground px-3">No recent chats</p>
+                  )}
+                  {[...conversations]
+                    .sort((a, b) => b.updatedAt - a.updatedAt)
+                    .slice(0, 20)
+                    .map((conv) => (
+                      <div
+                        key={conv.id}
+                        className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium ${
+                          conv.id === activeConversationId
+                            ? "bg-primary/10 text-primary"
+                            : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
+                        }`}
+                      >
+                        <button
+                          onClick={() => switchConversation(conv.id)}
+                          className="flex items-center gap-3 flex-1 text-left truncate"
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                          </svg>
+                          <span className="truncate">{conv.title}</span>
+                        </button>
+                        <button
+                          onClick={(e) => deleteConversation(conv.id, e)}
+                          className="shrink-0 text-muted-foreground hover:text-red-500 transition-colors"
+                          aria-label="Delete conversation"
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                          </svg>
+                        </button>
+                      </div>
+                    ))}
+                </>
               )}
-              {[...conversations]
-                .sort((a, b) => b.updatedAt - a.updatedAt)
-                .slice(0, 20)
-                .map((conv) => (
-                  <div
-                    key={conv.id}
-                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium ${
-                      conv.id === activeConversationId
-                        ? "bg-primary/10 text-primary"
-                        : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
-                    }`}
-                  >
-                    <button
-                      onClick={() => switchConversation(conv.id)}
-                      className="flex items-center gap-3 flex-1 text-left truncate"
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                      </svg>
-                      <span className="truncate">{conv.title}</span>
-                    </button>
-                    <button
-                      onClick={(e) => deleteConversation(conv.id, e)}
-                      className="shrink-0 text-muted-foreground hover:text-red-500 transition-colors"
-                      aria-label="Delete conversation"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                      </svg>
-                    </button>
-                  </div>
-                ))}
+              {sidebarView === "saved" && (
+                <SavedList
+                  bookmarks={bookmarks}
+                  copiedId={copiedId}
+                  onCopy={(id, text) => void copyMessage(id, text)}
+                  onDelete={deleteBookmark}
+                  onReuse={(q) => {
+                    setInputValue(q);
+                    inputRef.current?.focus();
+                  }}
+                />
+              )}
+              {sidebarView === "history" && (
+                <HistoryList
+                  items={historyItems}
+                  loaded={historyLoaded}
+                  onReuse={(q) => {
+                    setInputValue(q);
+                    inputRef.current?.focus();
+                  }}
+                />
+              )}
             </nav>
 
             <div className="px-4 py-4 border-t border-border">
@@ -654,42 +943,74 @@ function ChatPage() {
               New Chat
             </button>
 
+            <SidebarTabs
+              view={sidebarView}
+              onChange={setSidebarView}
+              savedCount={bookmarks.length}
+            />
+
             <nav className="flex-1 overflow-y-auto px-4 py-4 space-y-1">
-              {conversations.length === 0 && (
-                <p className="text-xs text-muted-foreground px-3">No recent chats</p>
+              {sidebarView === "chats" && (
+                <>
+                  {conversations.length === 0 && (
+                    <p className="text-xs text-muted-foreground px-3">No recent chats</p>
+                  )}
+                  {[...conversations]
+                    .sort((a, b) => b.updatedAt - a.updatedAt)
+                    .slice(0, 20)
+                    .map((conv) => (
+                      <div
+                        key={conv.id}
+                        className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium ${
+                          conv.id === activeConversationId
+                            ? "bg-primary/10 text-primary"
+                            : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
+                        }`}
+                      >
+                        <button
+                          onClick={() => switchConversation(conv.id)}
+                          className="flex items-center gap-3 flex-1 text-left truncate"
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                          </svg>
+                          <span className="truncate">{conv.title}</span>
+                        </button>
+                        <button
+                          onClick={(e) => deleteConversation(conv.id, e)}
+                          className="shrink-0 text-muted-foreground hover:text-red-500 transition-colors"
+                          aria-label="Delete conversation"
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                          </svg>
+                        </button>
+                      </div>
+                    ))}
+                </>
               )}
-              {[...conversations]
-                .sort((a, b) => b.updatedAt - a.updatedAt)
-                .slice(0, 20)
-                .map((conv) => (
-                  <div
-                    key={conv.id}
-                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium ${
-                      conv.id === activeConversationId
-                        ? "bg-primary/10 text-primary"
-                        : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
-                    }`}
-                  >
-                    <button
-                      onClick={() => switchConversation(conv.id)}
-                      className="flex items-center gap-3 flex-1 text-left truncate"
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                      </svg>
-                      <span className="truncate">{conv.title}</span>
-                    </button>
-                    <button
-                      onClick={(e) => deleteConversation(conv.id, e)}
-                      className="shrink-0 text-muted-foreground hover:text-red-500 transition-colors"
-                      aria-label="Delete conversation"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                      </svg>
-                    </button>
-                  </div>
-                ))}
+              {sidebarView === "saved" && (
+                <SavedList
+                  bookmarks={bookmarks}
+                  copiedId={copiedId}
+                  onCopy={(id, text) => void copyMessage(id, text)}
+                  onDelete={deleteBookmark}
+                  onReuse={(q) => {
+                    setInputValue(q);
+                    inputRef.current?.focus();
+                  }}
+                />
+              )}
+              {sidebarView === "history" && (
+                <HistoryList
+                  items={historyItems}
+                  loaded={historyLoaded}
+                  onReuse={(q) => {
+                    setInputValue(q);
+                    inputRef.current?.focus();
+                  }}
+                />
+              )}
             </nav>
           </aside>
 
@@ -723,8 +1044,12 @@ function ChatPage() {
               {/* Credits remaining */}
               <div className="flex-shrink-0 px-4 pt-4 pb-2 flex justify-start md:px-8 md:pt-5">
                 <div className={`rounded-full px-4 py-1.5 ${questionsRemaining <= 0 ? "bg-red-50 border border-red-200" : "bg-amber-50 border border-amber-200"}`}>
-                  <span className={`text-sm font-medium ${questionsRemaining <= 0 ? "text-red-500" : "text-amber-600"}`}>
-                    {questionsRemaining <= 0 ? "No credits left" : `${questionsRemaining} credit${questionsRemaining !== 1 ? 's' : ''} remaining`}
+                  <span className={`text-sm font-medium ${questionsRemaining <= 0 && !hasFreeClaimToday() ? "text-red-500" : "text-amber-600"}`}>
+                    {questionsRemaining <= 0
+                      ? hasFreeClaimToday()
+                        ? "1 free question available"
+                        : "No credits left"
+                      : `${questionsRemaining} credit${questionsRemaining !== 1 ? 's' : ''} remaining`}
                   </span>
                 </div>
               </div>
@@ -775,6 +1100,94 @@ function ChatPage() {
                       </div>
                     </div>
 
+                    {/* Message actions */}
+                    {message.type === "bot" && message.content && (
+                      <div className="mt-2 ml-11 flex items-center gap-0.5 text-muted-foreground">
+                        <button
+                          onClick={() => void copyMessage(message.id, message.content)}
+                          className="flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-background hover:text-foreground"
+                          aria-label={copiedId === message.id ? "Copied" : "Copy answer"}
+                          title={copiedId === message.id ? "Copied" : "Copy answer"}
+                        >
+                          {copiedId === message.id ? (
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                          ) : (
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <rect x="9" y="9" width="13" height="13" rx="2" />
+                              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                            </svg>
+                          )}
+                        </button>
+                        <button
+                          onClick={() => handleRegenerate(message.id)}
+                          disabled={isSendingRef.current}
+                          className="flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-background hover:text-foreground disabled:opacity-40"
+                          aria-label="Regenerate answer"
+                          title="Regenerate"
+                        >
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <polyline points="23 4 23 10 17 10" />
+                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                          </svg>
+                        </button>
+                        <button
+                          onClick={() => rateMessage(message.id, "up")}
+                          className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-background hover:text-foreground ${
+                            ratings[message.id] === "up" ? "text-primary" : ""
+                          }`}
+                          aria-label="Good answer"
+                          aria-pressed={ratings[message.id] === "up"}
+                          title="Good answer"
+                        >
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill={ratings[message.id] === "up" ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                            <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" />
+                          </svg>
+                        </button>
+                        <button
+                          onClick={() => rateMessage(message.id, "down")}
+                          className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-background hover:text-foreground ${
+                            ratings[message.id] === "down" ? "text-primary" : ""
+                          }`}
+                          aria-label="Bad answer"
+                          aria-pressed={ratings[message.id] === "down"}
+                          title="Bad answer"
+                        >
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill={ratings[message.id] === "down" ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                            <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17" />
+                          </svg>
+                        </button>
+                        <button
+                          onClick={() => toggleBookmark(message)}
+                          className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-background hover:text-foreground ${
+                            bookmarks.some((b) => b.id === message.id) ? "text-primary" : ""
+                          }`}
+                          aria-label={bookmarks.some((b) => b.id === message.id) ? "Remove bookmark" : "Save reading"}
+                          aria-pressed={bookmarks.some((b) => b.id === message.id)}
+                          title={bookmarks.some((b) => b.id === message.id) ? "Saved — click to remove" : "Save reading"}
+                        >
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill={bookmarks.some((b) => b.id === message.id) ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                          </svg>
+                        </button>
+                        <button
+                          onClick={() => void shareMessage(message)}
+                          className="flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-background hover:text-foreground"
+                          aria-label="Share reading"
+                          title="Share"
+                        >
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <circle cx="18" cy="5" r="3" />
+                            <circle cx="6" cy="12" r="3" />
+                            <circle cx="18" cy="19" r="3" />
+                            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                          </svg>
+                        </button>
+                      </div>
+                    )}
+
                     {/* Follow-up suggestions */}
                     {message.type === "bot" && followUpSuggestions[message.id]?.length > 0 && (
                       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap ml-11">
@@ -815,69 +1228,55 @@ function ChatPage() {
               <div
                 className="flex-shrink-0 border-t border-border/60 px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] md:mx-6 md:mb-5 md:rounded-2xl md:border md:border-border/60 md:bg-background/55 md:px-5 md:pb-4"
               >
-                {questionsRemaining <= 0 ? (
-                  <div className="flex md:gap-2">
-                    <div className="flex-1 relative">
-                      <input
-                        ref={inputRef}
-                        type="text"
-                        value={inputValue}
-                        onChange={(e) => setInputValue(e.target.value)}
-                        onKeyPress={handleKeyPress}
-                        placeholder="Ask Vaanii anything..."
-                        className="w-full rounded-full border border-border bg-background pl-5 pr-12 py-3.5 text-base outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/10 transition-all md:px-6 md:py-2.5 md:text-sm"
-                      />
+                <div className="flex md:gap-2">
+                  <div className="flex-1 relative">
+                    {voiceSupported ? (
                       <button
-                        onClick={handleSendMessage}
-                        disabled={!inputValue.trim()}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all md:hidden"
-                        aria-label="Send message"
+                        onClick={toggleVoiceInput}
+                        className={`absolute left-1.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full transition-all ${
+                          isListening
+                            ? "bg-red-500 text-white animate-pulse"
+                            : "text-muted-foreground hover:bg-background hover:text-foreground"
+                        }`}
+                        aria-label={isListening ? "Stop voice input" : "Voice input"}
+                        aria-pressed={isListening}
+                        title={isListening ? "Listening… tap to stop" : "Voice input"}
                       >
-                        <Send className="h-4 w-4" />
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                          <line x1="12" y1="19" x2="12" y2="23" />
+                          <line x1="8" y1="23" x2="16" y2="23" />
+                        </svg>
                       </button>
-                    </div>
+                    ) : null}
+                    <input
+                      ref={inputRef}
+                      type="text"
+                      value={inputValue}
+                      onChange={(e) => setInputValue(e.target.value)}
+                      onKeyPress={handleKeyPress}
+                      placeholder={isListening ? "Listening…" : "Ask Vaanii anything..."}
+                      className={`w-full rounded-full border border-border bg-background pr-12 py-3.5 text-base outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/10 transition-all md:px-6 md:py-2.5 md:text-sm ${voiceSupported ? "pl-11 md:pl-11" : "pl-5 md:pl-6"}`}
+                    />
                     <button
                       onClick={handleSendMessage}
                       disabled={!inputValue.trim()}
-                      className="hidden md:flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all md:hidden"
                       aria-label="Send message"
                     >
                       <Send className="h-4 w-4" />
                     </button>
                   </div>
-                ) : (
-                  <div className="flex md:gap-2">
-                    <div className="flex-1 relative">
-                      <input
-                        ref={inputRef}
-                        type="text"
-                        value={inputValue}
-                        onChange={(e) => setInputValue(e.target.value)}
-                        onKeyPress={handleKeyPress}
-                        placeholder="Ask Vaanii anything..."
-                        className="w-full rounded-full border border-border bg-background pl-5 pr-12 py-3.5 text-base outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/10 transition-all md:px-6 md:py-2.5 md:text-sm"
-                      />
-                      {/* Inside input on mobile */}
-                      <button
-                        onClick={handleSendMessage}
-                        disabled={!inputValue.trim()}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all md:hidden"
-                        aria-label="Send message"
-                      >
-                        <Send className="h-4 w-4" />
-                      </button>
-                    </div>
-                    {/* Separate button on desktop */}
-                    <button
-                      onClick={handleSendMessage}
-                      disabled={!inputValue.trim()}
-                      className="hidden md:flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-                      aria-label="Send message"
-                    >
-                      <Send className="h-4 w-4" />
-                    </button>
-                  </div>
-                )}
+                  <button
+                    onClick={handleSendMessage}
+                    disabled={!inputValue.trim()}
+                    className="hidden md:flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                    aria-label="Send message"
+                  >
+                    <Send className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
             </div>{/* end white card */}
@@ -914,6 +1313,206 @@ function ChatPage() {
         </div>
       )}
     </main>
+  );
+}
+
+function SidebarTabs({
+  view,
+  onChange,
+  savedCount,
+}: {
+  view: "chats" | "saved" | "history";
+  onChange: (view: "chats" | "saved" | "history") => void;
+  savedCount: number;
+}) {
+  const tabs = [
+    { id: "chats" as const, label: "Chats" },
+    { id: "saved" as const, label: savedCount ? `Saved (${savedCount})` : "Saved" },
+    { id: "history" as const, label: "History" },
+  ];
+  return (
+    <div className="mx-4 mt-3 flex rounded-full border border-border bg-background/60 p-1">
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          onClick={() => onChange(tab.id)}
+          className={`flex-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+            view === tab.id
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function SavedList({
+  bookmarks,
+  copiedId,
+  onCopy,
+  onDelete,
+  onReuse,
+}: {
+  bookmarks: Bookmark[];
+  copiedId: string | null;
+  onCopy: (id: string, text: string) => void;
+  onDelete: (id: string) => void;
+  onReuse: (question: string) => void;
+}) {
+  if (bookmarks.length === 0) {
+    return (
+      <p className="px-3 text-xs text-muted-foreground">
+        No saved readings yet. Tap the star on any answer to keep it here.
+      </p>
+    );
+  }
+  return (
+    <>
+      {bookmarks.map((bookmark) => (
+        <BookmarkItem
+          key={bookmark.id}
+          bookmark={bookmark}
+          copied={copiedId === bookmark.id}
+          onCopy={() => onCopy(bookmark.id, bookmark.answer)}
+          onDelete={() => onDelete(bookmark.id)}
+          onReuse={() => onReuse(bookmark.question)}
+        />
+      ))}
+    </>
+  );
+}
+
+function BookmarkItem({
+  bookmark,
+  copied,
+  onCopy,
+  onDelete,
+  onReuse,
+}: {
+  bookmark: Bookmark;
+  copied: boolean;
+  onCopy: () => void;
+  onDelete: () => void;
+  onReuse: () => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const dateLabel = new Date(bookmark.createdAt).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+  });
+  return (
+    <div className="rounded-xl border border-border bg-background/50">
+      <button
+        onClick={() => setExpanded((v) => !v)}
+        className="flex w-full items-start gap-2 px-3 py-2.5 text-left"
+      >
+        <svg
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          stroke="currentColor"
+          strokeWidth="2"
+          className="mt-0.5 shrink-0 text-primary"
+        >
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+        </svg>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-foreground">
+            {bookmark.question || "Saved reading"}
+          </span>
+          <span className="block text-[11px] text-muted-foreground">{dateLabel}</span>
+        </span>
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          className={`mt-1 shrink-0 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`}
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+      {expanded && (
+        <div className="border-t border-border/60 px-3 py-2.5">
+          <p className="whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
+            {bookmark.answer}
+          </p>
+          <div className="mt-2 flex items-center gap-3">
+            <button
+              onClick={onCopy}
+              className="text-xs font-medium text-primary hover:underline"
+            >
+              {copied ? "Copied!" : "Copy"}
+            </button>
+            <button
+              onClick={onReuse}
+              className="text-xs font-medium text-primary hover:underline"
+            >
+              Ask again
+            </button>
+            <button
+              onClick={onDelete}
+              className="ml-auto text-xs text-muted-foreground hover:text-red-500"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HistoryList({
+  items,
+  loaded,
+  onReuse,
+}: {
+  items: HistoryItem[];
+  loaded: boolean;
+  onReuse: (question: string) => void;
+}) {
+  if (!loaded) {
+    return <p className="px-3 text-xs text-muted-foreground">Loading history…</p>;
+  }
+  if (items.length === 0) {
+    return (
+      <p className="px-3 text-xs text-muted-foreground">
+        No past questions yet. Every question you ask Vaanii shows up here.
+      </p>
+    );
+  }
+  return (
+    <>
+      {items.map((item) => (
+        <div
+          key={item.id}
+          className="rounded-xl border border-border bg-background/50 px-3 py-2.5"
+        >
+          <p className="text-sm font-medium text-foreground line-clamp-2">
+            {item.question}
+          </p>
+          <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
+            {item.dateLabel && <span>{item.dateLabel}</span>}
+            {item.creditsAfter !== null && (
+              <span>· {item.creditsAfter} credits left</span>
+            )}
+            <button
+              onClick={() => onReuse(item.question)}
+              className="ml-auto font-medium text-primary hover:underline"
+            >
+              Ask again
+            </button>
+          </div>
+        </div>
+      ))}
+    </>
   );
 }
 
