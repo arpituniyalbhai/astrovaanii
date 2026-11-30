@@ -47,17 +47,54 @@ const PENDING_KEY = "astrovaanii_pending_reading";
 const CONVERSATIONS_KEY = "vaanii_conversations";
 
 const focuses = [
-  { value: "overall", label: "Overall spouse profile", hint: "Looks, personality, profession & marriage outlook" },
-  { value: "looks", label: "Physical looks & style", hint: "Appearance, build, face and first impressions" },
-  { value: "personality", label: "Personality & compatibility", hint: "Temperament, values and how you match" },
-  { value: "career", label: "Career & life-partner qualities", hint: "Ambition, status and partnership style" },
-  { value: "timing", label: "Marriage timing", hint: "When your life partner may enter your life" },
+  {
+    value: "overall",
+    label: "Overall spouse profile",
+    hint: "Looks, personality, profession & marriage outlook",
+    desc: "The complete picture — appearance, temperament, career, family background and how the relationship may unfold.",
+  },
+  {
+    value: "looks",
+    label: "Physical looks & style",
+    hint: "Appearance, build, face and first impressions",
+    desc: "What your future husband or wife may look like — build, complexion, facial features, height and personal style — read from Venus and the 7th house.",
+  },
+  {
+    value: "personality",
+    label: "Personality & compatibility",
+    hint: "Temperament, values and how you match",
+    desc: "Their nature, values and daily temperament — and how well it meshes with your Moon nakshatra and ascendant.",
+  },
+  {
+    value: "career",
+    label: "Career & life-partner qualities",
+    hint: "Ambition, status and partnership style",
+    desc: "Their profession, ambition and approach to partnership — read from the 7th house lord and benefic influences.",
+  },
+  {
+    value: "timing",
+    label: "Marriage timing",
+    hint: "When your life partner may enter your life",
+    desc: "Which Mahadasha and Antardasha periods favour unions, and roughly when a serious relationship or marriage is likely.",
+  },
 ];
 
 const faqs = [
   {
     q: "Can astrology really predict my future spouse's looks?",
     a: "Vedic astrology does not predict with scientific certainty, but classical texts describe spouse indications through the 7th house, its lord and occupants, Venus, Jupiter for female natives, the Moon's nakshatra, and the active Vimshottari Dasha. This tool reads those verified chart facts to give a reflective picture of the kind of partner your chart indicates.",
+  },
+  {
+    q: "Kundli se shaadi kab hogi?",
+    a: "Your Kundli shows marriage timing through the Vimshottari Dasha — the Mahadasha and Antardasha running at your birth and today. Periods ruled by benefic planets placed in or aspecting your 7th house are traditionally read as relationship-friendly windows. The timing focus of this tool highlights those phases relative to today's date.",
+  },
+  {
+    q: "Future husband kaisa hoga? What will my future husband look like?",
+    a: "For a female native, the reading weighs Venus (natural spouse karaka), Jupiter (classical darakaraka for women), the 7th house sign and lord, and its occupants. Together they describe the likely appearance, build, style, profession and temperament of the person you may marry.",
+  },
+  {
+    q: "Patni ka chehra kaisa hoga? What will my future wife look like?",
+    a: "For a male native, Venus is the primary spouse significator. Its sign, house, nakshatra and degree, combined with the 7th house and its lord, give an indication of your future wife's looks, personality, career and family background.",
   },
   {
     q: "Which birth details are required?",
@@ -80,12 +117,24 @@ const faqs = [
     a: "The reading looks at your current Mahadasha and Antardasha — the active planetary periods — to identify phases where relationship themes are likely to strengthen. It gives timing windows, not an exact guaranteed date.",
   },
   {
-    q: "Is my birth data safe?",
-    a: "Your birth details are used only to calculate your chart for this reading. They are stored only in your own browser's local storage so you can continue the conversation, and are never sold or shared.",
+    q: "Can astrology predict my spouse's profession or career?",
+    a: "Yes, partially. The profession is read from the 7th house lord's placement, the navamsa influence, and benefic planets in relationship houses. The reading describes the nature of work — e.g. education, business, medicine, creative fields — rather than a specific job title.",
+  },
+  {
+    q: "What if I don't know my exact birth time?",
+    a: "The tool lets you continue with noon as a default, but house positions — especially the 7th house — depend on the exact time. If possible, confirm your birth time from family records or a birth certificate for the most reliable reading.",
+  },
+  {
+    q: "Is this tool free?",
+    a: "Yes. You get one free spouse reading per visitor. After that you can create a free account to continue the conversation with Vaanii, the AI astrologer, using your saved Kundli.",
   },
   {
     q: "Can I ask follow-up questions after the reading?",
     a: "Yes. After your free reading you can continue the conversation with Vaanii, the AI astrologer, where you can ask follow-up questions about compatibility, timing, or remedies using the same chart.",
+  },
+  {
+    q: "Is my birth data safe?",
+    a: "Your birth details are used only to calculate your chart for this reading. They are stored only in your own browser's local storage so you can continue the conversation, and are never sold or shared.",
   },
 ];
 
@@ -109,17 +158,6 @@ const appJsonLd = {
     "AI personalized reading",
   ],
   provider: { "@type": "Organization", name: "AstroVaanii", url: "https://astrovaanii.in" },
-};
-
-const articleJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Article",
-  headline: "Future Spouse Looks Prediction by Date of Birth - Vedic Astrology Guide",
-  description:
-    "How Vedic astrology predicts your future spouse's appearance, personality, profession and marriage timing using the 7th house, Venus, Jupiter and Vimshottari Dasha.",
-  mainEntityOfPage: "https://astrovaanii.in/future-spouse-looks-prediction",
-  author: { "@type": "Organization", name: "AstroVaanii" },
-  publisher: { "@type": "Organization", name: "AstroVaanii" },
 };
 
 const faqJsonLd = {
@@ -147,39 +185,14 @@ const breadcrumbJsonLd = {
   ],
 };
 
-const howToJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "HowTo",
-  name: "How to get your future spouse prediction",
-  description:
-    "Enter your birth details, let the engine calculate your Kundli with Swiss Ephemeris, and receive an AI reading of your future spouse.",
-  step: [
-    {
-      "@type": "HowToStep",
-      name: "Enter your birth details",
-      text: "Provide your name, date of birth, exact birth time, birthplace and choose what you want to know about your future spouse.",
-    },
-    {
-      "@type": "HowToStep",
-      name: "Calculate your Kundli",
-      text: "The tool calculates your Vedic birth chart locally with Swiss Ephemeris and Lahiri ayanamsa using your birthplace coordinates and timezone.",
-    },
-    {
-      "@type": "HowToStep",
-      name: "Read your AI spouse prediction",
-      text: "Vaanii reads your 7th house, Venus, Jupiter, Moon nakshatra and current dasha to describe your future spouse's looks, personality, profession and marriage timing.",
-    },
-  ],
-};
-
 export const Route = createFileRoute("/future-spouse-looks-prediction")({
   head: () => ({
     meta: [
-      { title: "Future Spouse Looks Prediction by Date of Birth | Free AI Reading" },
+      { title: "Future Spouse Looks Prediction | Free AI Reading" },
       {
         name: "description",
         content:
-          "Predict your future spouse's looks, personality, profession and marriage timing from your birth chart. Free Vedic spouse prediction using the 7th house, Venus, Jupiter and Dasha — Swiss Ephemeris accuracy.",
+          "Predict your future spouse's looks, personality, profession and marriage timing from your Kundli. Free Vedic reading using the 7th house, Venus, Jupiter and Dasha.",
       },
       { name: "robots", content: "index, follow" },
       {
@@ -187,7 +200,7 @@ export const Route = createFileRoute("/future-spouse-looks-prediction")({
         content:
           "future spouse looks prediction, husband looks prediction, wife looks prediction, future husband prediction by date of birth, life partner prediction astrology, future wife personality prediction, marriage prediction kundli",
       },
-      { property: "og:title", content: "Future Spouse Looks Prediction by Date of Birth | Free AI Reading" },
+      { property: "og:title", content: "Future Spouse Looks Prediction | Free AI Reading" },
       {
         property: "og:description",
         content:
@@ -197,7 +210,7 @@ export const Route = createFileRoute("/future-spouse-looks-prediction")({
       { property: "og:url", content: "https://astrovaanii.in/future-spouse-looks-prediction" },
       { property: "og:image", content: "https://astrovaanii.in/social-sharing.webp" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Future Spouse Looks Prediction by Date of Birth" },
+      { name: "twitter:title", content: "Future Spouse Looks Prediction | Free AI Reading" },
       {
         name: "twitter:description",
         content:
@@ -208,10 +221,8 @@ export const Route = createFileRoute("/future-spouse-looks-prediction")({
     links: [{ rel: "canonical", href: "https://astrovaanii.in/future-spouse-looks-prediction" }],
     scripts: [
       { type: "application/ld+json", children: JSON.stringify(appJsonLd) },
-      { type: "application/ld+json", children: JSON.stringify(articleJsonLd) },
       { type: "application/ld+json", children: JSON.stringify(faqJsonLd) },
       { type: "application/ld+json", children: JSON.stringify(breadcrumbJsonLd) },
-      { type: "application/ld+json", children: JSON.stringify(howToJsonLd) },
     ],
   }),
   component: FutureSpousePage,
@@ -624,6 +635,7 @@ function FutureSpousePage() {
                           {f.label}
                         </span>
                         <span className="mt-0.5 block text-xs text-muted-foreground">{f.hint}</span>
+                        <span className="mt-1.5 block text-xs leading-relaxed text-muted-foreground/80">{f.desc}</span>
                       </button>
                     ))}
                   </div>
@@ -821,7 +833,7 @@ function SpouseGuide() {
       <div className="rounded-3xl border border-border bg-card/50 p-7 md:p-10">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Vedic Spouse Prediction Guide</p>
         <h2 className="mt-4 font-display text-3xl text-foreground">
-          How astrology predicts your future spouse's looks and personality
+          Future Spouse Looks Prediction: What Your Kundli Reveals
         </h2>
         <p className="mt-5 leading-relaxed text-muted-foreground">
           Marriage is one of the most discussed themes in Vedic astrology, and classical texts have
@@ -832,48 +844,114 @@ function SpouseGuide() {
           reads those indicators with Swiss Ephemeris precision and explains them through Vaanii, an
           AI astrologer trained on classical Parashara and Jaimini principles.
         </p>
+        <p className="mt-4 leading-relaxed text-muted-foreground">
+          If you have ever wondered <em>"future husband kaisa hoga?"</em> or{" "}
+          <em>"patni ka chehra kaisa hoga?"</em>, the answer lies in five places of your chart: the
+          7th house of marriage, Venus the natural karaka of spouse and beauty, Jupiter (the spouse
+          significator for female natives), the Moon's nakshatra, and your running Vimshottari Dasha.
+          Below is how each one works — and what a real reading looks like.
+        </p>
 
         <section className="mt-10">
-          <h2 className="font-display text-2xl text-foreground">The key indicators of your future spouse</h2>
+          <h2 className="font-display text-2xl text-foreground">
+            How does astrology predict your future spouse's looks?
+          </h2>
           <p className="mt-3 leading-relaxed text-muted-foreground">
-            No single factor decides your married life. Traditional astrology weighs several
-            indicators together, and this tool does the same:
+            Physical appearance is read primarily from <strong className="text-foreground">Venus</strong>,
+            the planet of beauty, attraction and partnership, and from the <strong className="text-foreground">7th
+            house</strong> — the house of marriage — along with its lord and any planets sitting inside
+            it. The sign Venus occupies describes the general type: Venus in Taurus or Libra often
+            indicates a well-groomed, charming partner; Venus in Aries or Sagittarius suggests a
+            fitter, more energetic personality. The nakshatra and degree refine the picture further —
+            for example, Venus in Purva Phalguni tends toward a striking, expressive appearance, while
+            Venus in Uttara Ashadha suggests a calmer, more composed look.
           </p>
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-            {[
-              ["7th house", "The house of marriage and partnerships — its sign, lord and occupants describe your spouse's qualities and the nature of married life."],
-              ["Venus", "The natural karaka of spouse, marriage and beauty. Venus shows attraction, aesthetics, and the temperament of your partner."],
-              ["Jupiter", "For a female native, Jupiter is the classical spouse karaka; for everyone it shows wisdom, family values and marital happiness."],
-              ["Moon nakshatra", "Your emotional nature shapes the kind of person you bond with deeply."],
-              ["Vimshottari Dasha", "Your current Mahadasha and Antardasha show which planetary period is active now and when relationship themes strengthen."],
-              ["Ascendant (Lagna)", "Your rising sign sets the baseline of your personality and what you seek in a partner."],
-            ].map(([title, text]) => (
-              <li key={title} className="rounded-2xl border border-border bg-background/60 p-4">
-                <strong className="text-foreground">{title}.</strong>{" "}
-                <span className="text-sm text-muted-foreground">{text}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="mt-10">
-          <h2 className="font-display text-2xl text-foreground">What the reading describes</h2>
-          <p className="mt-3 leading-relaxed text-muted-foreground">
-            Depending on the focus you choose, the reading covers the future spouse's physical looks —
-            build, complexion, facial features and style — their personality and temperament,
-            profession or nature of work, family background, values, and how the relationship is
-            likely to unfold. For marriage timing, it reads your active Vimshottari periods to
-            identify the phases where unions and commitments are favoured. If you already have a
-            partner in mind, the{" "}
-            <Link to="/kundali-matching" className="text-primary underline underline-offset-4 hover:opacity-80">
-              Kundali Matching tool
+          <p className="mt-4 leading-relaxed text-muted-foreground">
+            For a female native, <strong className="text-foreground">Jupiter</strong> is additionally
+            weighed as the classical darakaraka — the spouse significator — so its sign, house and
+            nakshatra shape the description of the future husband's personality and bearing. Your own{" "}
+            <Link to="/lagna-calculator" className="text-primary underline underline-offset-4 hover:opacity-80">
+              Lagna (ascendant)
             </Link>{" "}
-            runs a classical Ashta Koota Gun Milan compatibility check between two birth charts.
+            matters too: it sets the baseline of what you are drawn to.
           </p>
         </section>
 
         <section className="mt-10">
-          <h2 className="font-display text-2xl text-foreground">How this prediction is calculated</h2>
+          <h2 className="font-display text-2xl text-foreground">
+            What does a sample spouse reading look like?
+          </h2>
+          <p className="mt-3 leading-relaxed text-muted-foreground">
+            Here is a simplified example so you know what the output reads like. Suppose a native's
+            chart shows <strong className="text-foreground">Venus placed in the 7th house in Taurus</strong>,
+            with the 7th lord Mercury sitting in the 10th house of career, and a current{" "}
+            <strong className="text-foreground">Venus Mahadasha</strong>. A reading might say:
+          </p>
+          <blockquote className="mt-4 rounded-2xl border-l-4 border-primary bg-background/70 p-5 text-sm leading-relaxed text-foreground">
+            "Your future spouse is likely to be someone with a warm, well-presented appearance — good
+            grooming, a pleasant face, and a calm, affectionate manner. Venus in your 7th house in
+            Taurus suggests a partner who values comfort, loyalty and a stable home. The 7th lord in
+            the 10th points to a career-oriented or professionally settled person. Because your
+            Venus Mahadasha is active now, the next few years are a strong window for meeting and
+            committing to the right person."
+          </blockquote>
+          <p className="mt-4 leading-relaxed text-muted-foreground">
+            That is the shape of every reading this tool produces — chart facts first, then a plain
+            description of looks, personality, work and timing.
+          </p>
+        </section>
+
+        <section className="mt-10">
+          <h2 className="font-display text-2xl text-foreground">
+            How do personality and profession show up in the spouse chart?
+          </h2>
+          <p className="mt-3 leading-relaxed text-muted-foreground">
+            Personality is read from the combination of the <strong className="text-foreground">7th
+            house sign and lord</strong>, the occupants of that house, and Venus-Jupiter placement.
+            A benefic-occupied 7th house (Jupiter, Venus, Mercury, or a well-placed Moon) generally
+            indicates a gentle, supportive partner; a 7th house influenced by Saturn or Mars suggests
+            a more serious, disciplined or strong-willed temperament. Values and family orientation
+            come from the 4th house (home and mother) and the 9th house (dharma and in-laws).
+          </p>
+          <p className="mt-4 leading-relaxed text-muted-foreground">
+            Profession is read from where the <strong className="text-foreground">7th house lord</strong>{" "}
+            sits and which houses it rules. A 7th lord placed in the 10th of career, or aspected by
+            Jupiter, often indicates a partner in education, medicine, law, finance, or an established
+            profession. The reading describes the <em>nature</em> of the work rather than a specific
+            job title, because charts show tendencies — not job offers.
+          </p>
+        </section>
+
+        <section className="mt-10">
+          <h2 className="font-display text-2xl text-foreground">
+            How do you find the right marriage timing in your Kundli?
+          </h2>
+          <p className="mt-3 leading-relaxed text-muted-foreground">
+            Timing comes from <strong className="text-foreground">Vimshottari Dasha</strong>, the
+            planetary period system used across Vedic astrology. Your life runs in cycles: each{" "}
+            <strong className="text-foreground">Mahadasha</strong> is a main planetary period lasting
+            6 to 20 years (Saturn 19, Jupiter 16, Mercury 17, Venus 20, and so on), and inside every
+            Mahadasha run nine smaller <strong className="text-foreground">Antardasha</strong> periods,
+            one for each planet in sequence.
+          </p>
+          <p className="mt-4 leading-relaxed text-muted-foreground">
+            To read marriage timing, astrologers check three things together: which planet rules your
+            current Mahadasha and Antardasha, where that planet sits relative to your 7th house, and
+            whether benefic planets are activating relationship houses. A Jupiter or Venus period
+            touching your 7th house is classically read as a relationship-friendly window; heavy
+            Saturn or Rahu periods often slow commitments down. The{" "}
+            <Link to="/vimshottari-dasha-calculator" className="text-primary underline underline-offset-4 hover:opacity-80">
+              Vimshottari Dasha calculator
+            </Link>{" "}
+            shows your full Mahadasha and Antardasha timeline so you can see exactly which period is
+            running today and which comes next.
+          </p>
+        </section>
+
+        <section className="mt-10">
+          <h2 className="font-display text-2xl text-foreground">
+            How is this future spouse prediction calculated?
+          </h2>
           <ol className="mt-4 space-y-3 text-muted-foreground">
             <li>
               <strong className="text-foreground">1. Your birth details are entered.</strong> Date of
@@ -896,32 +974,41 @@ function SpouseGuide() {
               personality, profession and timing — without technical overload.
             </li>
           </ol>
+          <p className="mt-4 leading-relaxed text-muted-foreground">
+            If you want the raw chart first, generate your{" "}
+            <Link to="/free-kundli" className="text-primary underline underline-offset-4 hover:opacity-80">
+              free Kundli
+            </Link>{" "}
+            and check the planet positions yourself. And if you already have a specific person in
+            mind, the{" "}
+            <Link to="/kundali-matching" className="text-primary underline underline-offset-4 hover:opacity-80">
+              Kundali Matching tool
+            </Link>{" "}
+            is the right next step — it is most useful once you have shortlisted a partner, because it
+            compares two birth charts through the classical Ashta Koota Gun Milan system (36 points
+            across eight compatibility factors) to show how well your charts align for marriage.
+          </p>
         </section>
 
         <section className="mt-10">
-          <h2 className="font-display text-2xl text-foreground">A note on accuracy and free will</h2>
+          <h2 className="font-display text-2xl text-foreground">
+            How should you use this prediction?
+          </h2>
           <p className="mt-3 leading-relaxed text-muted-foreground">
-            Astrology describes tendencies and timing windows, not certainties. Two charts with the
-            same 7th-house sign can produce very different marriages depending on choices,
-            circumstances and effort. Use this reading as a mirror for self-awareness and timing
-            awareness — a way to recognize the right person when they arrive, and the right period
-            to act. If you want to verify your chart fundamentals first, generate your{" "}
-            <Link to="/free-kundli" className="text-primary underline underline-offset-4 hover:opacity-80">
-              free Kundli
-            </Link>
-            , check your{" "}
-            <Link to="/lagna-calculator" className="text-primary underline underline-offset-4 hover:opacity-80">
-              Lagna
-            </Link>
-            , or review your{" "}
-            <Link to="/vimshottari-dasha-calculator" className="text-primary underline underline-offset-4 hover:opacity-80">
-              Vimshottari Dasha timeline
-            </Link>
-            . For deeper, ongoing guidance, continue the conversation with{" "}
+            Treat the reading as a reflective guide, not a verdict. Use it to recognize the right kind
+            of partner when they appear, to time serious commitments well, and to notice relationship
+            patterns early. Astrology describes tendencies and timing windows — your choices,
+            communication and effort still shape the outcome. When the reading mentions a favourable
+            Dasha window, that is the practical part worth acting on: it is the period when effort
+            toward marriage tends to convert into results.
+          </p>
+          <p className="mt-4 leading-relaxed text-muted-foreground">
+            For deeper, ongoing guidance, continue the conversation with{" "}
             <Link to="/ai-astrologer" className="text-primary underline underline-offset-4 hover:opacity-80">
               Vaanii, the AI astrologer
             </Link>
-            .
+            , who can answer follow-up questions on compatibility, remedies and your current period
+            using the same Kundli.
           </p>
         </section>
 
