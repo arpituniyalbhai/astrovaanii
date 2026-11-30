@@ -219,6 +219,23 @@ export const Route = createFileRoute("/future-spouse-looks-prediction")({
 
 type Phase = "form" | "calculating" | "interpreting" | "result";
 
+function stripMarkdown(text: string): string {
+  return text
+    .replace(/#{1,6}\s/g, "")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/__(.+?)__/g, "$1")
+    .replace(/\*(.+?)\*/g, "$1")
+    .replace(/_(.+?)_/g, "$1")
+    .replace(/`{1,3}[^`]*`{1,3}/g, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/^\s*[-*+]\s/gm, "")
+    .replace(/^\s*\d+\.\s/gm, "")
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 function FutureSpousePage() {
   const navigate = useNavigate();
 
@@ -393,6 +410,7 @@ function FutureSpousePage() {
       });
       const data = (await response.json()) as SpouseResult;
       if (!response.ok || !data.success) throw new Error(data.error || "The reading could not be completed.");
+      data.answer = stripMarkdown(data.answer);
 
       const userQuestion = `What does my birth chart say about my future spouse? Focus: ${focuses.find((f) => f.value === focus)?.label}.`;
       saveConversation(userQuestion, data.answer);

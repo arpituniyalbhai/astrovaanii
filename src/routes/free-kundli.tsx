@@ -759,7 +759,7 @@ function SeoContent() {
       <Reveal delay={seoContent.length * 40 + 80}>
         <section className="rounded-3xl border border-border bg-card/80 backdrop-blur-md p-6 md:p-8 mt-12">
           <h2 className="font-display text-2xl text-primary mb-4">Explore More Free Tools</h2>
-          <p className="text-muted-foreground mb-6">After generating your Kundli, check <Link to="/kundali-matching" className="text-primary underline underline-offset-4 hover:opacity-80">marriage compatibility</Link>, review your <Link to="/kaal-sarp-dosha-calculator" className="text-primary underline underline-offset-4 hover:opacity-80">Kaal Sarp Dosha</Link>, or get personalized AI readings based on your chart.</p>
+          <p className="text-muted-foreground mb-6">After generating your Kundli, check <Link to="/kundali-matching" className="text-primary underline underline-offset-4 hover:opacity-80">marriage compatibility</Link>, review your <Link to="/kaal-sarp-dosha-calculator" className="text-primary underline underline-offset-4 hover:opacity-80">Kaal Sarp Dosha</Link>, predict your <Link to="/future-spouse-looks-prediction" className="text-primary underline underline-offset-4 hover:opacity-80">future spouse's looks and marriage timing</Link>, or get personalized AI readings based on your chart.</p>
           <div className="flex flex-wrap gap-4">
             <Link
               to="/ai-astrologer"
@@ -772,6 +772,12 @@ function SeoContent() {
               className="inline-flex items-center justify-center rounded-full border border-border bg-background px-6 py-3 text-sm font-medium text-foreground hover:bg-accent transition-colors"
             >
               Kundli Matching
+            </Link>
+            <Link
+              to="/future-spouse-looks-prediction"
+              className="inline-flex items-center justify-center rounded-full border border-border bg-background px-6 py-3 text-sm font-medium text-foreground hover:bg-accent transition-colors"
+            >
+              Future Spouse Prediction
             </Link>
             <Link
               to="/vimshottari-dasha-calculator"

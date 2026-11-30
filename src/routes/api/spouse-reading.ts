@@ -22,9 +22,10 @@ READING RULES
 - If the native's gender is known, weight the classical darakaraka convention accordingly (Venus for male native, Jupiter for female native) but still use all supplied facts.
 - Stay warm, confident, specific and practical. Write like a thoughtful human astrologer, never like a textbook or report.
 - Never guarantee marriage, divorce, death, health outcomes, or another person's choices. Frame everything as a reflective Vedic indication, not certainty.
-- Do not use headings, bullet lists, markdown, or a disclaimer footer. Plain conversational paragraphs only.
+- Do not use headings, bullet lists, tables, or any markdown formatting whatsoever — no asterisks, underscores, backticks, hash symbols, or bracket links. Write plain conversational paragraphs only, exactly as a human astrologer would speak.
 - Match the language of the user's name/focus context; write in English unless the supplied details clearly indicate another language.
-- The "Date" system message is today's date — use it for any relative timing. Never reference a different year.
+- The "Date" system message is today's date — treat it as the present. Any word like "current", "now", "present", "active" or "upcoming" refers to that date, and every timing prediction must be anchored to it. Never mention dates in the past or assume a different year.
+- When giving marriage timing predictions, express them relative to today — e.g. which Dasha period is running now, when the next relationship-friendly period begins, and roughly how many years away it is — using only the period dates supplied in the chart data.
 - Write 260 to 340 words. End with one practical, encouraging sentence about what the user can do.`;
 
 function summarizeChartForSpouse(chart: ChartData) {
@@ -123,7 +124,7 @@ async function handleSpouseReading(request: Request) {
             },
             {
               role: "user",
-              content: `Here are my verified Vedic birth-chart facts (Lahiri ayanamsa, whole-sign houses, Swiss Ephemeris):\n${JSON.stringify(chartSummary, null, 2)}\n\nPlease give me my future spouse / life partner reading based on these facts only.`,
+              content: `Today is ${todayStr}. Treat this as the present date for all timing predictions.\n\nHere are my verified Vedic birth-chart facts (Lahiri ayanamsa, whole-sign houses, Swiss Ephemeris):\n${JSON.stringify(chartSummary, null, 2)}\n\nPlease give me my future spouse / life partner reading based on these facts only.`,
             },
           ],
         },
