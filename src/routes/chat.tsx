@@ -99,6 +99,7 @@ function ChatPage() {
   const [questionsRemaining, setQuestionsRemaining] = useState(0);
   const userNameRef = useRef(userName);
   userNameRef.current = userName;
+  const [showCreditPopup, setShowCreditPopup] = useState(false);
 
   useEffect(() => {
     const local = JSON.parse(localStorage.getItem('userData') || '{}');
@@ -435,7 +436,10 @@ function ChatPage() {
 
   const handleSendMessage = () => {
     if (!inputValue.trim() || isSendingRef.current) return;
-    if (questionsRemaining <= 0) return;
+    if (questionsRemaining <= 0) {
+      setShowCreditPopup(true);
+      return;
+    }
     isSendingRef.current = true;
     
     const convId = activeConversationId || Date.now().toString();
@@ -812,31 +816,34 @@ function ChatPage() {
                 className="flex-shrink-0 border-t border-border/60 px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] md:mx-6 md:mb-5 md:rounded-2xl md:border md:border-border/60 md:bg-background/55 md:px-5 md:pb-4"
               >
                 {questionsRemaining <= 0 ? (
-                  <div className="rounded-2xl border border-border bg-background/80 p-5 text-center">
-                    <div className="flex items-center justify-center gap-3 mb-3">
-                      <img
-                        src={vaaniiPersona}
-                        alt="Vaanii"
-                        className="h-10 w-10 rounded-full object-cover border-2 border-primary/20"
+                  <div className="flex md:gap-2">
+                    <div className="flex-1 relative">
+                      <input
+                        ref={inputRef}
+                        type="text"
+                        value={inputValue}
+                        onChange={(e) => setInputValue(e.target.value)}
+                        onKeyPress={handleKeyPress}
+                        placeholder="Ask Vaanii anything..."
+                        className="w-full rounded-full border border-border bg-background pl-5 pr-12 py-3.5 text-base outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/10 transition-all md:px-6 md:py-2.5 md:text-sm"
                       />
-                      <span className="font-display text-base text-foreground">Vaanii</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      Namaste{userName !== "User" ? ` ${userName}` : ""}! You've used all your credits. To continue getting personalized Vedic readings, please purchase more credits.
-                    </p>
-                    <div className="flex justify-center gap-3">
-                      <PricingDialog
-                        className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity"
+                      <button
+                        onClick={handleSendMessage}
+                        disabled={!inputValue.trim()}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all md:hidden"
+                        aria-label="Send message"
                       >
-                        Purchase Credits
-                      </PricingDialog>
-                      <a
-                        href="/dashboard"
-                        className="rounded-full border border-border bg-background px-5 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-                      >
-                        Go to Dashboard
-                      </a>
+                        <Send className="h-4 w-4" />
+                      </button>
                     </div>
+                    <button
+                      onClick={handleSendMessage}
+                      disabled={!inputValue.trim()}
+                      className="hidden md:flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                      aria-label="Send message"
+                    >
+                      <Send className="h-4 w-4" />
+                    </button>
                   </div>
                 ) : (
                   <div className="flex md:gap-2">
@@ -877,6 +884,35 @@ function ChatPage() {
           </div>{/* end chat area */}
         </div>
       </div>
+
+      {/* Credit exhausted popup */}
+      {showCreditPopup && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4" role="dialog" aria-modal="true">
+          <div className="absolute inset-0 bg-background/70 backdrop-blur-sm" onClick={() => setShowCreditPopup(false)} />
+          <div className="relative w-full max-w-md rounded-3xl border border-border bg-card p-7 shadow-2xl">
+            <div className="text-center">
+              <h3 className="font-display text-xl text-foreground">Out of credits</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Hey {userName !== "User" ? userName : ""}, you have used all your credits, so please purchase credits to continue.
+              </p>
+            </div>
+            <div className="mt-6">
+              <PricingDialog
+                className="w-full rounded-full bg-primary px-6 py-3.5 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/25 hover:opacity-90"
+              >
+                Purchase Credits
+              </PricingDialog>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowCreditPopup(false)}
+              className="mt-4 w-full py-2 text-center text-xs text-muted-foreground hover:text-foreground"
+            >
+              Maybe later
+            </button>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
