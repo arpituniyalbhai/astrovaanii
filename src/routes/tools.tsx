@@ -84,6 +84,14 @@ const tools = [
     features: ["Ashta Koota system", "Gun Milan out of 36", "Swiss Ephemeris accuracy", "Rashi & Nakshatra analysis"],
   },
   {
+    title: "Future Spouse Looks Prediction",
+    description:
+      "Predict your future spouse's looks, personality, profession and marriage timing from your birth chart. AI reading of the 7th house, Venus, Jupiter and current Dasha.",
+    image: chatPreview,
+    link: "/future-spouse-looks-prediction",
+    features: ["7th house analysis", "Venus & Jupiter karakas", "Marriage timing", "AI reading"],
+  },
+  {
     title: "Vimshottari Dasha Calculator",
     description:
       "Find your current Mahadasha and Antardasha using your exact birth date, time, and birthplace. View your Moon Nakshatra, Dasha balance, and complete planetary timeline.",

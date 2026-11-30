@@ -12,6 +12,7 @@ import { AstrologyHighlightedText } from "@/components/AstrologyHighlightedText"
 const chatSearchSchema = z.object({
   question: z.string().optional(),
   draft: z.string().optional(),
+  conversation: z.string().optional(),
 });
 
 export const Route = createFileRoute("/chat")({
@@ -46,7 +47,7 @@ const FREE_CHAT_USED_KEY = "vaanii_free_chat_used";
 
 function ChatPage() {
   const navigate = useNavigate();
-  const { question: initialQuestion, draft: initialDraft } = useSearch({ from: "/chat" });
+  const { question: initialQuestion, draft: initialDraft, conversation: initialConversation } = useSearch({ from: "/chat" });
 
 
   const [messages, setMessages] = useState<Message[]>([]);
@@ -189,6 +190,16 @@ function ChatPage() {
       } catch {}
     }
   }, []);
+
+  // Open a specific saved conversation (e.g. linked from a tool reading page).
+  const openedConversationRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialConversation || openedConversationRef.current === initialConversation) return;
+    if (!conversations.some((c) => c.id === initialConversation)) return;
+    openedConversationRef.current = initialConversation;
+    switchConversation(initialConversation);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialConversation, conversations]);
 
   useEffect(() => {
     if (messages.length === 0 || !activeConversationId) return;

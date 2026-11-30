@@ -1152,6 +1152,7 @@ function Footer() {
               { to: "/free-kundli", label: "Kundli Generator" },
               { to: "/kundali-matching", label: "Kundali Matching" },
               { to: "/vimshottari-dasha-calculator", label: "Dasha Calculator" },
+              { to: "/future-spouse-looks-prediction", label: "Future Spouse Prediction" },
               { to: "/kaal-sarp-dosha-calculator", label: "Kaal Sarp Dosha Calculator" },
               { to: "/baby-name-by-date-of-birth", label: "Baby Name Letter Calculator" },
               { to: "/ai-astrology-website-free", label: "Free AI Astrology" },

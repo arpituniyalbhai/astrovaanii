@@ -20,6 +20,7 @@ import { Route as ChatRouteImport } from './routes/chat'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DisclaimerRouteImport } from './routes/disclaimer'
 import { Route as FreeKundliRouteImport } from './routes/free-kundli'
+import { Route as FutureSpouseLooksPredictionRouteImport } from './routes/future-spouse-looks-prediction'
 import { Route as KaalSarpDoshaCalculatorRouteImport } from './routes/kaal-sarp-dosha-calculator'
 import { Route as KundaliMatchingRouteImport } from './routes/kundali-matching'
 import { Route as LagnaCalculatorRouteImport } from './routes/lagna-calculator'
@@ -41,6 +42,7 @@ import { Route as ApiFollowUpRouteImport } from './routes/api/follow-up'
 import { Route as ApiGenerateReportRouteImport } from './routes/api/generate-report'
 import { Route as ApiKundaliMatchingRouteImport } from './routes/api/kundali-matching'
 import { Route as ApiPrashnaRouteImport } from './routes/api/prashna'
+import { Route as ApiSpouseReadingRouteImport } from './routes/api/spouse-reading'
 import { Route as ApiVerifyPaymentRouteImport } from './routes/api/verify-payment'
 import { Route as ApiVimshottariDashaRouteImport } from './routes/api/vimshottari-dasha'
 import { Route as BlogsIndexRouteImport } from './routes/blogs/index'
@@ -105,6 +107,12 @@ const FreeKundliRoute = FreeKundliRouteImport.update({
   path: '/free-kundli',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FutureSpouseLooksPredictionRoute =
+  FutureSpouseLooksPredictionRouteImport.update({
+    id: '/future-spouse-looks-prediction',
+    path: '/future-spouse-looks-prediction',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const KaalSarpDoshaCalculatorRoute = KaalSarpDoshaCalculatorRouteImport.update({
   id: '/kaal-sarp-dosha-calculator',
   path: '/kaal-sarp-dosha-calculator',
@@ -211,6 +219,11 @@ const ApiPrashnaRoute = ApiPrashnaRouteImport.update({
   path: '/api/prashna',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSpouseReadingRoute = ApiSpouseReadingRouteImport.update({
+  id: '/api/spouse-reading',
+  path: '/api/spouse-reading',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiVerifyPaymentRoute = ApiVerifyPaymentRouteImport.update({
   id: '/api/verify-payment',
   path: '/api/verify-payment',
@@ -267,6 +280,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/disclaimer': typeof DisclaimerRoute
   '/free-kundli': typeof FreeKundliRoute
+  '/future-spouse-looks-prediction': typeof FutureSpouseLooksPredictionRoute
   '/kaal-sarp-dosha-calculator': typeof KaalSarpDoshaCalculatorRoute
   '/kundali-matching': typeof KundaliMatchingRoute
   '/lagna-calculator': typeof LagnaCalculatorRoute
@@ -288,6 +302,7 @@ export interface FileRoutesByFullPath {
   '/api/generate-report': typeof ApiGenerateReportRoute
   '/api/kundali-matching': typeof ApiKundaliMatchingRoute
   '/api/prashna': typeof ApiPrashnaRoute
+  '/api/spouse-reading': typeof ApiSpouseReadingRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
   '/api/vimshottari-dasha': typeof ApiVimshottariDashaRoute
   '/blogs/arpit-uniyal': typeof BlogsArpitUniyalRoute
@@ -309,6 +324,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/disclaimer': typeof DisclaimerRoute
   '/free-kundli': typeof FreeKundliRoute
+  '/future-spouse-looks-prediction': typeof FutureSpouseLooksPredictionRoute
   '/kaal-sarp-dosha-calculator': typeof KaalSarpDoshaCalculatorRoute
   '/kundali-matching': typeof KundaliMatchingRoute
   '/lagna-calculator': typeof LagnaCalculatorRoute
@@ -330,6 +346,7 @@ export interface FileRoutesByTo {
   '/api/generate-report': typeof ApiGenerateReportRoute
   '/api/kundali-matching': typeof ApiKundaliMatchingRoute
   '/api/prashna': typeof ApiPrashnaRoute
+  '/api/spouse-reading': typeof ApiSpouseReadingRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
   '/api/vimshottari-dasha': typeof ApiVimshottariDashaRoute
   '/blogs/arpit-uniyal': typeof BlogsArpitUniyalRoute
@@ -352,6 +369,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/disclaimer': typeof DisclaimerRoute
   '/free-kundli': typeof FreeKundliRoute
+  '/future-spouse-looks-prediction': typeof FutureSpouseLooksPredictionRoute
   '/kaal-sarp-dosha-calculator': typeof KaalSarpDoshaCalculatorRoute
   '/kundali-matching': typeof KundaliMatchingRoute
   '/lagna-calculator': typeof LagnaCalculatorRoute
@@ -373,6 +391,7 @@ export interface FileRoutesById {
   '/api/generate-report': typeof ApiGenerateReportRoute
   '/api/kundali-matching': typeof ApiKundaliMatchingRoute
   '/api/prashna': typeof ApiPrashnaRoute
+  '/api/spouse-reading': typeof ApiSpouseReadingRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
   '/api/vimshottari-dasha': typeof ApiVimshottariDashaRoute
   '/blogs/arpit-uniyal': typeof BlogsArpitUniyalRoute
@@ -396,6 +415,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/disclaimer'
     | '/free-kundli'
+    | '/future-spouse-looks-prediction'
     | '/kaal-sarp-dosha-calculator'
     | '/kundali-matching'
     | '/lagna-calculator'
@@ -417,6 +437,7 @@ export interface FileRouteTypes {
     | '/api/generate-report'
     | '/api/kundali-matching'
     | '/api/prashna'
+    | '/api/spouse-reading'
     | '/api/verify-payment'
     | '/api/vimshottari-dasha'
     | '/blogs/arpit-uniyal'
@@ -438,6 +459,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/disclaimer'
     | '/free-kundli'
+    | '/future-spouse-looks-prediction'
     | '/kaal-sarp-dosha-calculator'
     | '/kundali-matching'
     | '/lagna-calculator'
@@ -459,6 +481,7 @@ export interface FileRouteTypes {
     | '/api/generate-report'
     | '/api/kundali-matching'
     | '/api/prashna'
+    | '/api/spouse-reading'
     | '/api/verify-payment'
     | '/api/vimshottari-dasha'
     | '/blogs/arpit-uniyal'
@@ -480,6 +503,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/disclaimer'
     | '/free-kundli'
+    | '/future-spouse-looks-prediction'
     | '/kaal-sarp-dosha-calculator'
     | '/kundali-matching'
     | '/lagna-calculator'
@@ -501,6 +525,7 @@ export interface FileRouteTypes {
     | '/api/generate-report'
     | '/api/kundali-matching'
     | '/api/prashna'
+    | '/api/spouse-reading'
     | '/api/verify-payment'
     | '/api/vimshottari-dasha'
     | '/blogs/arpit-uniyal'
@@ -523,6 +548,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   DisclaimerRoute: typeof DisclaimerRoute
   FreeKundliRoute: typeof FreeKundliRoute
+  FutureSpouseLooksPredictionRoute: typeof FutureSpouseLooksPredictionRoute
   KaalSarpDoshaCalculatorRoute: typeof KaalSarpDoshaCalculatorRoute
   KundaliMatchingRoute: typeof KundaliMatchingRoute
   LagnaCalculatorRoute: typeof LagnaCalculatorRoute
@@ -544,6 +570,7 @@ export interface RootRouteChildren {
   ApiGenerateReportRoute: typeof ApiGenerateReportRoute
   ApiKundaliMatchingRoute: typeof ApiKundaliMatchingRoute
   ApiPrashnaRoute: typeof ApiPrashnaRoute
+  ApiSpouseReadingRoute: typeof ApiSpouseReadingRoute
   ApiVerifyPaymentRoute: typeof ApiVerifyPaymentRoute
   ApiVimshottariDashaRoute: typeof ApiVimshottariDashaRoute
   BlogsArpitUniyalRoute: typeof BlogsArpitUniyalRoute
@@ -631,6 +658,13 @@ declare module '@tanstack/react-router' {
       path: '/free-kundli'
       fullPath: '/free-kundli'
       preLoaderRoute: typeof FreeKundliRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/future-spouse-looks-prediction': {
+      id: '/future-spouse-looks-prediction'
+      path: '/future-spouse-looks-prediction'
+      fullPath: '/future-spouse-looks-prediction'
+      preLoaderRoute: typeof FutureSpouseLooksPredictionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kaal-sarp-dosha-calculator': {
@@ -780,6 +814,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPrashnaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/spouse-reading': {
+      id: '/api/spouse-reading'
+      path: '/api/spouse-reading'
+      fullPath: '/api/spouse-reading'
+      preLoaderRoute: typeof ApiSpouseReadingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/verify-payment': {
       id: '/api/verify-payment'
       path: '/api/verify-payment'
@@ -851,6 +892,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   DisclaimerRoute: DisclaimerRoute,
   FreeKundliRoute: FreeKundliRoute,
+  FutureSpouseLooksPredictionRoute: FutureSpouseLooksPredictionRoute,
   KaalSarpDoshaCalculatorRoute: KaalSarpDoshaCalculatorRoute,
   KundaliMatchingRoute: KundaliMatchingRoute,
   LagnaCalculatorRoute: LagnaCalculatorRoute,
@@ -872,6 +914,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiGenerateReportRoute: ApiGenerateReportRoute,
   ApiKundaliMatchingRoute: ApiKundaliMatchingRoute,
   ApiPrashnaRoute: ApiPrashnaRoute,
+  ApiSpouseReadingRoute: ApiSpouseReadingRoute,
   ApiVerifyPaymentRoute: ApiVerifyPaymentRoute,
   ApiVimshottariDashaRoute: ApiVimshottariDashaRoute,
   BlogsArpitUniyalRoute: BlogsArpitUniyalRoute,

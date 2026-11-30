@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Reveal } from "@/components/landing/Reveal";
-import { signInWithGoogle, signUpWithEmail, getUserDoc } from "@/lib/firebase";
+import { signInWithGoogle, signUpWithEmail, getUserDoc, createUserDoc } from "@/lib/firebase";
 import { clearAppStorage } from "@/lib/session";
 import { getChart } from "@/lib/chart-server";
 import vaaniiPersona from "@/assets/vaanii-persona.jpg";
@@ -37,7 +37,23 @@ function SignupPage() {
     const email = user.email || "";
     const base = { email, uid: user.uid };
     const existing: any = email ? await getUserDoc(email) : null;
+
+    // Capture tool-page state before clearAppStorage() wipes localStorage.
+    const pendingRaw = localStorage.getItem("astrovaanii_pending_reading");
+    const spouseUsedRaw = localStorage.getItem("astrovaanii_spouse_reading_used");
+    const conversationsRaw = localStorage.getItem("vaanii_conversations");
+    let pending: any = null;
+    try {
+      pending = pendingRaw ? JSON.parse(pendingRaw) : null;
+    } catch {
+      pending = null;
+    }
+
     clearAppStorage();
+    if (pendingRaw) localStorage.setItem("astrovaanii_pending_reading", pendingRaw);
+    if (spouseUsedRaw) localStorage.setItem("astrovaanii_spouse_reading_used", spouseUsedRaw);
+    if (conversationsRaw) localStorage.setItem("vaanii_conversations", conversationsRaw);
+
     if (existing) {
       const stored: any = { ...base, ...existing };
       if (
@@ -62,6 +78,41 @@ function SignupPage() {
         });
         if (result.success) stored.chart = result.chart;
         else console.error("Chart recalculation failed:", (result as any).error);
+      }
+      localStorage.setItem("userData", JSON.stringify(stored));
+      navigate({ to: "/dashboard" });
+    } else if (pending?.chart) {
+      // New user who already generated a Kundli on a tool page: restore the
+      // birth details and chart from localStorage instead of forcing onboarding.
+      const stored: any = {
+        ...base,
+        name: pending.name || "",
+        dob: pending.dob || "",
+        timeOfBirth: pending.timeOfBirth || "",
+        location: pending.location || "",
+        latitude: pending.latitude ?? null,
+        longitude: pending.longitude ?? null,
+        gender: pending.gender || "",
+        timezoneOffset: pending.timezoneOffset,
+        questionsRemaining: 1,
+        chart: pending.chart,
+      };
+      try {
+        await createUserDoc(email, {
+          name: stored.name,
+          dob: stored.dob,
+          timeOfBirth: stored.timeOfBirth,
+          location: stored.location,
+          latitude: stored.latitude,
+          longitude: stored.longitude,
+          gender: stored.gender,
+          questionsRemaining: 1,
+          chart: stored.chart,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        });
+      } catch (error) {
+        console.error("Failed to save user data to Firestore:", error);
       }
       localStorage.setItem("userData", JSON.stringify(stored));
       navigate({ to: "/dashboard" });
