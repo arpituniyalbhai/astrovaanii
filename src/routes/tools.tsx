@@ -92,6 +92,14 @@ const tools = [
     features: ["7th house analysis", "Venus & Jupiter karakas", "Marriage timing", "AI reading"],
   },
   {
+    title: "Career Prediction by Date of Birth and Time",
+    description:
+      "Predict your career path, best fields, work style, promotion timing and business potential from your Kundli. AI reading of the 10th house, Saturn, Mercury, Jupiter and current Dasha.",
+    image: chatPreview,
+    link: "/career-prediction-by-date-of-birth-and-time",
+    features: ["10th house analysis", "Career karakas", "Job-change timing", "AI reading"],
+  },
+  {
     title: "Vimshottari Dasha Calculator",
     description:
       "Find your current Mahadasha and Antardasha using your exact birth date, time, and birthplace. View your Moon Nakshatra, Dasha balance, and complete planetary timeline.",

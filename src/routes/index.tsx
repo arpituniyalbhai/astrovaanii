@@ -905,6 +905,27 @@ function FreeToolsSection() {
               </div>
             </Link>
           </Reveal>
+
+          <Reveal delay={280}>
+            <Link
+              to="/career-prediction-by-date-of-birth-and-time"
+              className="group block h-full rounded-3xl border border-primary/25 bg-primary/5 p-6 shadow-xl backdrop-blur-md transition-all duration-300 hover:border-primary/50 hover:shadow-2xl"
+            >
+              <h3 className="font-display text-xl text-foreground transition-colors group-hover:text-primary">
+                Career Prediction by Date of Birth and Time
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Discover your best career fields, work style, promotion timing and business potential from your exact Kundli using the 10th house, Saturn, Mercury, Jupiter and current Dasha.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {["10th house", "Career karakas", "Dasha timing", "Swiss Ephemeris"].map((feature) => (
+                  <span key={feature} className="rounded-full border border-border bg-background/70 px-3 py-1 text-xs text-muted-foreground">
+                    {feature}
+                  </span>
+                ))}
+              </div>
+            </Link>
+          </Reveal>
         </div>
       </div>
     </section>
@@ -1153,6 +1174,7 @@ function Footer() {
               { to: "/kundali-matching", label: "Kundali Matching" },
               { to: "/vimshottari-dasha-calculator", label: "Dasha Calculator" },
               { to: "/future-spouse-looks-prediction", label: "Future Spouse Prediction" },
+              { to: "/career-prediction-by-date-of-birth-and-time", label: "Career Prediction" },
               { to: "/kaal-sarp-dosha-calculator", label: "Kaal Sarp Dosha Calculator" },
               { to: "/baby-name-by-date-of-birth", label: "Baby Name Letter Calculator" },
               { to: "/ai-astrology-website-free", label: "Free AI Astrology" },

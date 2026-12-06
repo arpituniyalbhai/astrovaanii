@@ -3,7 +3,9 @@ import { Send } from "lucide-react";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { z } from "zod";
 import { auth, onUserDoc, db } from "@/lib/firebase";
+import { signOut } from "firebase/auth";
 import { collection, getDocs, orderBy, query } from "firebase/firestore";
+import { clearAppStorage } from "@/lib/session";
 import vaaniiPersona from "@/assets/vaanii-persona.jpg";
 import brandIcon from "@/assets/astrovaanii-logo.png";
 import { VaaniiLoadingAnimation } from "@/components/VaaniiLoadingAnimation";
@@ -404,6 +406,17 @@ function ChatPage() {
       setMessages([]);
       setActiveMessageId(null);
       setActiveConversationId(null);
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      clearAppStorage();
+      await signOut(auth);
+    } catch (error) {
+      console.error("Sign out failed:", error);
+    } finally {
+      navigate({ to: "/", replace: true });
     }
   };
 
@@ -892,8 +905,8 @@ function ChatPage() {
             <div className="px-4 py-4 border-t border-border">
               <button
                 onClick={() => {
-                  navigate({ to: "/" });
                   setIsSidebarOpen(false);
+                  void handleSignOut();
                 }}
                 className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:bg-background/50 hover:text-foreground"
               >
@@ -1027,12 +1040,20 @@ function ChatPage() {
               <img src={brandIcon} alt="" width={28} height={28} className="h-7 w-7" />
               <span className="font-display text-base">Astro<span className="text-primary">Vaanii</span></span>
             </div>
-            <button
-              onClick={() => navigate({ to: "/dashboard" })}
-              className="ml-auto text-sm text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Back to Dashboard
-            </button>
+            <div className="ml-auto flex items-center gap-4">
+              <button
+                onClick={() => navigate({ to: "/dashboard" })}
+                className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Back to Dashboard
+              </button>
+              <button
+                onClick={() => void handleSignOut()}
+                className="hidden md:inline-flex text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Log out
+              </button>
+            </div>
           </header>
 
           {/* Chat area */}

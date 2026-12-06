@@ -717,12 +717,12 @@ function DashboardPage() {
 
         {/* Main content */}
         <div className="flex-1 flex flex-col">
-          {/* Mobile header */}
-          <header className="sticky top-0 z-40 flex items-center justify-between px-4 py-3 border-b border-border bg-card/95 backdrop-blur-md md:hidden">
+          {/* Header */}
+          <header className="sticky top-0 z-40 flex items-center justify-between px-4 py-3 border-b border-border bg-card/95 backdrop-blur-md">
             <button
               onClick={() => setIsSidebarOpen(true)}
               aria-label="Open navigation"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background/80 text-muted-foreground hover:text-foreground transition-colors"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background/80 text-muted-foreground hover:text-foreground transition-colors md:hidden"
             >
               <svg
                 width="20"
@@ -735,7 +735,7 @@ function DashboardPage() {
                 <path d="M3 12h18M3 6h18M3 18h18" />
               </svg>
             </button>
-            <Link to="/" className="flex items-center gap-2">
+            <Link to="/" className="flex items-center gap-2 md:hidden">
               <img src={brandIcon} alt="" width={24} height={24} className="h-6 w-6" />
               <span className="font-display text-base text-foreground">
                 Astro<span className="text-primary">Vaanii</span>
@@ -746,7 +746,7 @@ function DashboardPage() {
                 setIsSidebarOpen(false);
                 void handleSignOut();
               }}
-              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              className="ml-auto text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               Log out
             </button>

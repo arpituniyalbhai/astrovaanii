@@ -16,6 +16,7 @@ import { Route as AiPanditRouteImport } from './routes/ai-pandit'
 import { Route as AiPrashnaKundliRouteImport } from './routes/ai-prashna-kundli'
 import { Route as BabyNameByDateOfBirthRouteImport } from './routes/baby-name-by-date-of-birth'
 import { Route as BlogRouteImport } from './routes/blog'
+import { Route as CareerPredictionByDateOfBirthAndTimeRouteImport } from './routes/career-prediction-by-date-of-birth-and-time'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DisclaimerRouteImport } from './routes/disclaimer'
@@ -36,6 +37,7 @@ import { Route as ToolsRouteImport } from './routes/tools'
 import { Route as VimshottariDashaCalculatorRouteImport } from './routes/vimshottari-dasha-calculator'
 import { Route as ApiAiPanditRouteImport } from './routes/api/ai-pandit'
 import { Route as ApiBabyNameRouteImport } from './routes/api/baby-name'
+import { Route as ApiCareerReadingRouteImport } from './routes/api/career-reading'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiCreateOrderRouteImport } from './routes/api/create-order'
 import { Route as ApiFollowUpRouteImport } from './routes/api/follow-up'
@@ -87,6 +89,12 @@ const BlogRoute = BlogRouteImport.update({
   path: '/blog',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CareerPredictionByDateOfBirthAndTimeRoute =
+  CareerPredictionByDateOfBirthAndTimeRouteImport.update({
+    id: '/career-prediction-by-date-of-birth-and-time',
+    path: '/career-prediction-by-date-of-birth-and-time',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ChatRoute = ChatRouteImport.update({
   id: '/chat',
   path: '/chat',
@@ -189,6 +197,11 @@ const ApiBabyNameRoute = ApiBabyNameRouteImport.update({
   path: '/api/baby-name',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCareerReadingRoute = ApiCareerReadingRouteImport.update({
+  id: '/api/career-reading',
+  path: '/api/career-reading',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiChatRoute = ApiChatRouteImport.update({
   id: '/api/chat',
   path: '/api/chat',
@@ -276,6 +289,7 @@ export interface FileRoutesByFullPath {
   '/ai-prashna-kundli': typeof AiPrashnaKundliRoute
   '/baby-name-by-date-of-birth': typeof BabyNameByDateOfBirthRoute
   '/blog': typeof BlogRoute
+  '/career-prediction-by-date-of-birth-and-time': typeof CareerPredictionByDateOfBirthAndTimeRoute
   '/chat': typeof ChatRoute
   '/dashboard': typeof DashboardRoute
   '/disclaimer': typeof DisclaimerRoute
@@ -296,6 +310,7 @@ export interface FileRoutesByFullPath {
   '/vimshottari-dasha-calculator': typeof VimshottariDashaCalculatorRoute
   '/api/ai-pandit': typeof ApiAiPanditRoute
   '/api/baby-name': typeof ApiBabyNameRoute
+  '/api/career-reading': typeof ApiCareerReadingRoute
   '/api/chat': typeof ApiChatRoute
   '/api/create-order': typeof ApiCreateOrderRoute
   '/api/follow-up': typeof ApiFollowUpRoute
@@ -320,6 +335,7 @@ export interface FileRoutesByTo {
   '/ai-prashna-kundli': typeof AiPrashnaKundliRoute
   '/baby-name-by-date-of-birth': typeof BabyNameByDateOfBirthRoute
   '/blog': typeof BlogRoute
+  '/career-prediction-by-date-of-birth-and-time': typeof CareerPredictionByDateOfBirthAndTimeRoute
   '/chat': typeof ChatRoute
   '/dashboard': typeof DashboardRoute
   '/disclaimer': typeof DisclaimerRoute
@@ -340,6 +356,7 @@ export interface FileRoutesByTo {
   '/vimshottari-dasha-calculator': typeof VimshottariDashaCalculatorRoute
   '/api/ai-pandit': typeof ApiAiPanditRoute
   '/api/baby-name': typeof ApiBabyNameRoute
+  '/api/career-reading': typeof ApiCareerReadingRoute
   '/api/chat': typeof ApiChatRoute
   '/api/create-order': typeof ApiCreateOrderRoute
   '/api/follow-up': typeof ApiFollowUpRoute
@@ -365,6 +382,7 @@ export interface FileRoutesById {
   '/ai-prashna-kundli': typeof AiPrashnaKundliRoute
   '/baby-name-by-date-of-birth': typeof BabyNameByDateOfBirthRoute
   '/blog': typeof BlogRoute
+  '/career-prediction-by-date-of-birth-and-time': typeof CareerPredictionByDateOfBirthAndTimeRoute
   '/chat': typeof ChatRoute
   '/dashboard': typeof DashboardRoute
   '/disclaimer': typeof DisclaimerRoute
@@ -385,6 +403,7 @@ export interface FileRoutesById {
   '/vimshottari-dasha-calculator': typeof VimshottariDashaCalculatorRoute
   '/api/ai-pandit': typeof ApiAiPanditRoute
   '/api/baby-name': typeof ApiBabyNameRoute
+  '/api/career-reading': typeof ApiCareerReadingRoute
   '/api/chat': typeof ApiChatRoute
   '/api/create-order': typeof ApiCreateOrderRoute
   '/api/follow-up': typeof ApiFollowUpRoute
@@ -411,6 +430,7 @@ export interface FileRouteTypes {
     | '/ai-prashna-kundli'
     | '/baby-name-by-date-of-birth'
     | '/blog'
+    | '/career-prediction-by-date-of-birth-and-time'
     | '/chat'
     | '/dashboard'
     | '/disclaimer'
@@ -431,6 +451,7 @@ export interface FileRouteTypes {
     | '/vimshottari-dasha-calculator'
     | '/api/ai-pandit'
     | '/api/baby-name'
+    | '/api/career-reading'
     | '/api/chat'
     | '/api/create-order'
     | '/api/follow-up'
@@ -455,6 +476,7 @@ export interface FileRouteTypes {
     | '/ai-prashna-kundli'
     | '/baby-name-by-date-of-birth'
     | '/blog'
+    | '/career-prediction-by-date-of-birth-and-time'
     | '/chat'
     | '/dashboard'
     | '/disclaimer'
@@ -475,6 +497,7 @@ export interface FileRouteTypes {
     | '/vimshottari-dasha-calculator'
     | '/api/ai-pandit'
     | '/api/baby-name'
+    | '/api/career-reading'
     | '/api/chat'
     | '/api/create-order'
     | '/api/follow-up'
@@ -499,6 +522,7 @@ export interface FileRouteTypes {
     | '/ai-prashna-kundli'
     | '/baby-name-by-date-of-birth'
     | '/blog'
+    | '/career-prediction-by-date-of-birth-and-time'
     | '/chat'
     | '/dashboard'
     | '/disclaimer'
@@ -519,6 +543,7 @@ export interface FileRouteTypes {
     | '/vimshottari-dasha-calculator'
     | '/api/ai-pandit'
     | '/api/baby-name'
+    | '/api/career-reading'
     | '/api/chat'
     | '/api/create-order'
     | '/api/follow-up'
@@ -544,6 +569,7 @@ export interface RootRouteChildren {
   AiPrashnaKundliRoute: typeof AiPrashnaKundliRoute
   BabyNameByDateOfBirthRoute: typeof BabyNameByDateOfBirthRoute
   BlogRoute: typeof BlogRoute
+  CareerPredictionByDateOfBirthAndTimeRoute: typeof CareerPredictionByDateOfBirthAndTimeRoute
   ChatRoute: typeof ChatRoute
   DashboardRoute: typeof DashboardRoute
   DisclaimerRoute: typeof DisclaimerRoute
@@ -564,6 +590,7 @@ export interface RootRouteChildren {
   VimshottariDashaCalculatorRoute: typeof VimshottariDashaCalculatorRoute
   ApiAiPanditRoute: typeof ApiAiPanditRoute
   ApiBabyNameRoute: typeof ApiBabyNameRoute
+  ApiCareerReadingRoute: typeof ApiCareerReadingRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiCreateOrderRoute: typeof ApiCreateOrderRoute
   ApiFollowUpRoute: typeof ApiFollowUpRoute
@@ -630,6 +657,13 @@ declare module '@tanstack/react-router' {
       path: '/blog'
       fullPath: '/blog'
       preLoaderRoute: typeof BlogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/career-prediction-by-date-of-birth-and-time': {
+      id: '/career-prediction-by-date-of-birth-and-time'
+      path: '/career-prediction-by-date-of-birth-and-time'
+      fullPath: '/career-prediction-by-date-of-birth-and-time'
+      preLoaderRoute: typeof CareerPredictionByDateOfBirthAndTimeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/chat': {
@@ -772,6 +806,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBabyNameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/career-reading': {
+      id: '/api/career-reading'
+      path: '/api/career-reading'
+      fullPath: '/api/career-reading'
+      preLoaderRoute: typeof ApiCareerReadingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/chat': {
       id: '/api/chat'
       path: '/api/chat'
@@ -888,6 +929,8 @@ const rootRouteChildren: RootRouteChildren = {
   AiPrashnaKundliRoute: AiPrashnaKundliRoute,
   BabyNameByDateOfBirthRoute: BabyNameByDateOfBirthRoute,
   BlogRoute: BlogRoute,
+  CareerPredictionByDateOfBirthAndTimeRoute:
+    CareerPredictionByDateOfBirthAndTimeRoute,
   ChatRoute: ChatRoute,
   DashboardRoute: DashboardRoute,
   DisclaimerRoute: DisclaimerRoute,
@@ -908,6 +951,7 @@ const rootRouteChildren: RootRouteChildren = {
   VimshottariDashaCalculatorRoute: VimshottariDashaCalculatorRoute,
   ApiAiPanditRoute: ApiAiPanditRoute,
   ApiBabyNameRoute: ApiBabyNameRoute,
+  ApiCareerReadingRoute: ApiCareerReadingRoute,
   ApiChatRoute: ApiChatRoute,
   ApiCreateOrderRoute: ApiCreateOrderRoute,
   ApiFollowUpRoute: ApiFollowUpRoute,
