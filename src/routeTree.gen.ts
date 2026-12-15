@@ -54,6 +54,7 @@ import { Route as BlogsHowAiReadsYourBirthChartRouteImport } from './routes/blog
 import { Route as BlogsTop5AiAstrologyPlatformInIndiaRouteImport } from './routes/blogs/top-5-ai-astrology-platform-in-india'
 import { Route as BlogsWhatIsAiAstrologerRouteImport } from './routes/blogs/what-is-ai-astrologer'
 import { Route as BlogsWhatIsLagnaInAstrologyRouteImport } from './routes/blogs/what-is-lagna-in-astrology'
+import { Route as ApiVoiceChargeRouteImport } from './routes/api/voice.charge'
 import { Route as ApiVoiceEndRouteImport } from './routes/api/voice.end'
 import { Route as ApiVoiceSetupRouteImport } from './routes/api/voice.setup'
 
@@ -288,6 +289,11 @@ const BlogsWhatIsLagnaInAstrologyRoute =
     path: '/blogs/what-is-lagna-in-astrology',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiVoiceChargeRoute = ApiVoiceChargeRouteImport.update({
+  id: '/api/voice/charge',
+  path: '/api/voice/charge',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiVoiceEndRoute = ApiVoiceEndRouteImport.update({
   id: '/api/voice/end',
   path: '/api/voice/end',
@@ -345,6 +351,7 @@ export interface FileRoutesByFullPath {
   '/blogs/what-is-ai-astrologer': typeof BlogsWhatIsAiAstrologerRoute
   '/blogs/what-is-lagna-in-astrology': typeof BlogsWhatIsLagnaInAstrologyRoute
   '/blogs/': typeof BlogsIndexRoute
+  '/api/voice/charge': typeof ApiVoiceChargeRoute
   '/api/voice/end': typeof ApiVoiceEndRoute
   '/api/voice/setup': typeof ApiVoiceSetupRoute
 }
@@ -394,6 +401,7 @@ export interface FileRoutesByTo {
   '/blogs/what-is-ai-astrologer': typeof BlogsWhatIsAiAstrologerRoute
   '/blogs/what-is-lagna-in-astrology': typeof BlogsWhatIsLagnaInAstrologyRoute
   '/blogs': typeof BlogsIndexRoute
+  '/api/voice/charge': typeof ApiVoiceChargeRoute
   '/api/voice/end': typeof ApiVoiceEndRoute
   '/api/voice/setup': typeof ApiVoiceSetupRoute
 }
@@ -444,6 +452,7 @@ export interface FileRoutesById {
   '/blogs/what-is-ai-astrologer': typeof BlogsWhatIsAiAstrologerRoute
   '/blogs/what-is-lagna-in-astrology': typeof BlogsWhatIsLagnaInAstrologyRoute
   '/blogs/': typeof BlogsIndexRoute
+  '/api/voice/charge': typeof ApiVoiceChargeRoute
   '/api/voice/end': typeof ApiVoiceEndRoute
   '/api/voice/setup': typeof ApiVoiceSetupRoute
 }
@@ -495,6 +504,7 @@ export interface FileRouteTypes {
     | '/blogs/what-is-ai-astrologer'
     | '/blogs/what-is-lagna-in-astrology'
     | '/blogs/'
+    | '/api/voice/charge'
     | '/api/voice/end'
     | '/api/voice/setup'
   fileRoutesByTo: FileRoutesByTo
@@ -544,6 +554,7 @@ export interface FileRouteTypes {
     | '/blogs/what-is-ai-astrologer'
     | '/blogs/what-is-lagna-in-astrology'
     | '/blogs'
+    | '/api/voice/charge'
     | '/api/voice/end'
     | '/api/voice/setup'
   id:
@@ -593,6 +604,7 @@ export interface FileRouteTypes {
     | '/blogs/what-is-ai-astrologer'
     | '/blogs/what-is-lagna-in-astrology'
     | '/blogs/'
+    | '/api/voice/charge'
     | '/api/voice/end'
     | '/api/voice/setup'
   fileRoutesById: FileRoutesById
@@ -643,6 +655,7 @@ export interface RootRouteChildren {
   BlogsWhatIsAiAstrologerRoute: typeof BlogsWhatIsAiAstrologerRoute
   BlogsWhatIsLagnaInAstrologyRoute: typeof BlogsWhatIsLagnaInAstrologyRoute
   BlogsIndexRoute: typeof BlogsIndexRoute
+  ApiVoiceChargeRoute: typeof ApiVoiceChargeRoute
   ApiVoiceEndRoute: typeof ApiVoiceEndRoute
   ApiVoiceSetupRoute: typeof ApiVoiceSetupRoute
 }
@@ -964,6 +977,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogsWhatIsLagnaInAstrologyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/voice/charge': {
+      id: '/api/voice/charge'
+      path: '/api/voice/charge'
+      fullPath: '/api/voice/charge'
+      preLoaderRoute: typeof ApiVoiceChargeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/voice/end': {
       id: '/api/voice/end'
       path: '/api/voice/end'
@@ -1029,6 +1049,7 @@ const rootRouteChildren: RootRouteChildren = {
   BlogsWhatIsAiAstrologerRoute: BlogsWhatIsAiAstrologerRoute,
   BlogsWhatIsLagnaInAstrologyRoute: BlogsWhatIsLagnaInAstrologyRoute,
   BlogsIndexRoute: BlogsIndexRoute,
+  ApiVoiceChargeRoute: ApiVoiceChargeRoute,
   ApiVoiceEndRoute: ApiVoiceEndRoute,
   ApiVoiceSetupRoute: ApiVoiceSetupRoute,
 }

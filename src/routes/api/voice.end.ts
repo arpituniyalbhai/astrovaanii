@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { initializeApp } from "firebase/app";
-import { getFirestore, doc, updateDoc, increment } from "firebase/firestore";
+import { getFirestore, doc, runTransaction } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCPEGp0ub5sUeRSHlcZuctNU9ieJmDwceo",
@@ -37,9 +37,21 @@ async function handleEnd(request: Request) {
   const userRef = doc(db, "Users", emailToDocId(email));
 
   try {
-    // Decrement active voice sessions counter
-    await updateDoc(userRef, {
-      activeVoiceSessions: increment(-1),
+    // Settle the final partial billing interval and release the active session.
+    await runTransaction(db, async (transaction) => {
+      const snapshot = await transaction.get(userRef);
+      if (!snapshot.exists()) return;
+      const user = snapshot.data();
+      const lastChargedAt = Number(user.voiceLastChargedAt || 0);
+      const elapsedMs = lastChargedAt ? Math.max(0, Date.now() - lastChargedAt) : 0;
+      const due = (elapsedMs / 60_000) * 2.5;
+      const balance = Math.max(0, Number(user.questionsRemaining || 0) - due);
+      transaction.update(userRef, {
+        questionsRemaining: Math.round(balance * 10_000) / 10_000,
+        activeVoiceSessions: Math.max(0, Number(user.activeVoiceSessions || 0) - 1),
+        voiceSessionStartedAt: null,
+        voiceLastChargedAt: null,
+      });
     });
 
     // Optionally track session duration

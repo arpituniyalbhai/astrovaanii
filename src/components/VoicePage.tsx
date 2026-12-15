@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, AudioLines, Check, Mic, MicOff, Phone, PhoneOff, Settings, ShieldCheck, Sparkles, Volume2, X } from "lucide-react";
 import { experimental_useRealtime as useRealtime } from "@ai-sdk/react";
 import { gateway } from "@ai-sdk/gateway";
+import { PricingDialog } from "@/components/PricingDialog";
 import { auth } from "@/lib/firebase";
 import { buildAstrologyContext } from "@/lib/astrology-context-builder";
 import vaaniiPersona from "@/assets/vaanii-persona.jpg";
@@ -29,6 +30,7 @@ export function VoicePage() {
   // Session state
   const [connectionState, setConnectionState] = useState<ConnectionState>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [showCreditsDialog, setShowCreditsDialog] = useState(false);
   const [sessionStartTime, setSessionStartTime] = useState<number | null>(null);
   const [sessionToken, setSessionToken] = useState<string | null>(null);
   
@@ -39,6 +41,7 @@ export function VoicePage() {
   
   // Transcript
   const [transcript, setTranscript] = useState<TranscriptMessage[]>([]);
+  const [liveUserText, setLiveUserText] = useState("");
   
   // Audio visualization data
   const [audioLevels, setAudioLevels] = useState<number[]>(new Array(20).fill(10));
@@ -65,6 +68,8 @@ export function VoicePage() {
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
+  const speechRecognitionRef = useRef<{ stop: () => void } | null>(null);
+  const lastSpeechResultIndexRef = useRef(-1);
 
   // Build astrology context function
   const buildSystemContext = useCallback((question: string = "") => {
@@ -82,18 +87,43 @@ export function VoicePage() {
   }, [userChart, userName]);
 
   // Realtime hook - configured with voice selection
-  const realtime = useRealtime({
-    model: gateway.experimental_realtime("google/gemini-3.8-live"),
-    api: { token: userEmail ? `/api/voice/setup?email=${encodeURIComponent(userEmail)}` : "/api/voice/setup" },
-    sessionConfig: {
+  const realtimeApi = useMemo(() => ({
+    token: userEmail ? `/api/voice/setup?email=${encodeURIComponent(userEmail)}` : "/api/voice/setup",
+  }), [userEmail]);
+  const realtimeSessionConfig = useMemo(() => ({
       instructions: buildSystemContext() || "You are Vaanii, a Vedic astrology assistant. Answer naturally and conversationally, matching the user's language.",
       voice: selectedVoice,
-    },
+    }), [buildSystemContext, selectedVoice]);
+  const realtimeModel = useMemo(
+    () => gateway.experimental_realtime("google/gemini-3.8-live"),
+    [],
+  );
+  const handleRealtimeError = useCallback((realtimeError: unknown) => {
+    const message = realtimeError instanceof Error ? realtimeError.message : String(realtimeError);
+    if (message.includes("402") || message.includes("NO_CREDITS")) {
+      setShowCreditsDialog(true);
+      setConnectionState("error");
+      setError("Your starter or purchased voice credits are used up.");
+      speechRecognitionRef.current?.stop();
+      mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    setError(message || "The voice connection was interrupted.");
+    setConnectionState("error");
+  }, []);
+  const realtime = useRealtime({
+    model: realtimeModel,
+    api: realtimeApi,
+    sessionConfig: realtimeSessionConfig,
+    onError: handleRealtimeError,
   });
 
   // End session and notify server
   const endSession = useCallback(async () => {
     realtime.close();
+    speechRecognitionRef.current?.stop();
+    speechRecognitionRef.current = null;
+    setLiveUserText("");
     
     // Cleanup audio resources
     if (mediaStreamRef.current) {
@@ -131,6 +161,10 @@ export function VoicePage() {
     setSessionToken(null);
     setAudioLevels(new Array(20).fill(10));
   }, [realtime, userEmail]);
+  const endSessionRef = useRef(endSession);
+  useEffect(() => {
+    endSessionRef.current = endSession;
+  }, [endSession]);
 
   // Handle page visibility change
   useEffect(() => {
@@ -169,6 +203,41 @@ export function VoicePage() {
       });
       
       mediaStreamRef.current = stream;
+
+      // Mirror the working chat microphone's browser transcription so the
+      // user's words are visible immediately, including interim recognition.
+      const speechApi = window as Window & {
+        SpeechRecognition?: new () => any;
+        webkitSpeechRecognition?: new () => any;
+      };
+      const SpeechRecognition = speechApi.SpeechRecognition || speechApi.webkitSpeechRecognition;
+      if (SpeechRecognition) {
+        const recognition = new SpeechRecognition();
+        recognition.lang = navigator.language || "en-IN";
+        recognition.interimResults = true;
+        recognition.continuous = true;
+        recognition.onresult = (event: any) => {
+          let spoken = "";
+          for (let i = 0; i < event.results.length; i += 1) {
+            spoken += `${event.results[i][0].transcript} `;
+            if (event.results[i].isFinal && i > lastSpeechResultIndexRef.current) {
+              const finalText = String(event.results[i][0].transcript || "").trim();
+              if (finalText) realtime.sendTextMessage(finalText);
+              lastSpeechResultIndexRef.current = i;
+            }
+          }
+          setLiveUserText(spoken.trim());
+        };
+        recognition.onerror = (event: any) => {
+          console.warn("Browser speech transcription unavailable:", event.error);
+        };
+        speechRecognitionRef.current = recognition;
+        try {
+          recognition.start();
+        } catch (recognitionError) {
+          console.warn("Could not start browser speech transcription:", recognitionError);
+        }
+      }
       
       // Set up audio visualization
       const audioContext = new AudioContext({ sampleRate: 24000 });
@@ -181,10 +250,12 @@ export function VoicePage() {
       
       // The SDK calls the setup route once to mint a short-lived token. The route
       // reads AI_GATEWAY_API_KEY from Vercel's server runtime environment.
-      await realtime.connect({ stream, capture: true });
-      setConnectionState("connected");
+      // Browser speech recognition transcribes the microphone and sends the
+      // final utterance to the model as text, avoiding duplicate audio input.
+      await realtime.connect({ stream, capture: false });
       setSessionStartTime(Date.now());
       sessionStartTimeRef.current = Date.now();
+      setConnectionState("connected");
       
     } catch (err) {
       console.error("Failed to start session:", err);
@@ -200,6 +271,8 @@ export function VoicePage() {
         setError("Failed to start session");
       }
       setConnectionState("error");
+      speechRecognitionRef.current?.stop();
+      speechRecognitionRef.current = null;
       mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
       mediaStreamRef.current = null;
       if (audioContextRef.current) {
@@ -227,9 +300,15 @@ export function VoicePage() {
           newLevels[i] = Math.max(10, (value / 255) * 50);
         }
         
-        setAudioLevels(newLevels);
+        setAudioLevels((current) =>
+          current.every((level, index) => Math.abs(level - newLevels[index]) < 2)
+            ? current
+            : newLevels,
+        );
       } else {
-        setAudioLevels(new Array(20).fill(10));
+        setAudioLevels((current) =>
+          current.every((level) => level === 10) ? current : new Array(20).fill(10),
+        );
       }
       
       animationFrameId = requestAnimationFrame(updateVisualization);
@@ -248,16 +327,53 @@ export function VoicePage() {
 
   // Handle transcript updates from realtime
   useEffect(() => {
-    if (realtime.messages && realtime.messages.length > 0) {
-      setTranscript(
-        realtime.messages.map((msg: any) => ({
-          role: msg.role,
-          content: msg.content,
-          timestamp: new Date(),
-        }))
+    const nextTranscript = realtime.messages.flatMap((msg: any) => {
+      const parts = Array.isArray(msg.parts) ? msg.parts : [];
+      const content = parts
+        .filter((part: any) => part.type === "text" && typeof part.text === "string")
+        .map((part: any) => part.text)
+        .join("") || (typeof msg.content === "string" ? msg.content : "");
+      if (!content.trim() || (msg.role !== "user" && msg.role !== "assistant")) return [];
+      return [{ role: msg.role, content: content.trim(), timestamp: new Date() } as TranscriptMessage];
+    });
+    setTranscript((current) => {
+      const unchanged = current.length === nextTranscript.length && current.every(
+        (message, index) =>
+          message.role === nextTranscript[index].role &&
+          message.content === nextTranscript[index].content,
       );
-    }
+      return unchanged ? current : nextTranscript;
+    });
   }, [realtime.messages]);
+
+  // Bill from server time every five seconds; stop the model as soon as the
+  // balance is exhausted. The end endpoint settles the final partial interval.
+  useEffect(() => {
+    if (connectionState !== "connected" || !userEmail) return;
+    let stopped = false;
+    const chargeCredits = async () => {
+      try {
+        const response = await fetch(`/api/voice/charge?email=${encodeURIComponent(userEmail)}`, {
+          method: "POST",
+        });
+        if (response.status === 402) {
+          if (stopped) return;
+          stopped = true;
+          setShowCreditsDialog(true);
+          setError("Your voice credits are used up. Purchase more credits to continue.");
+          await endSessionRef.current();
+          setConnectionState("error");
+        }
+      } catch (chargeError) {
+        console.error("Unable to check voice credit balance:", chargeError);
+      }
+    };
+    const intervalId = window.setInterval(chargeCredits, 5_000);
+    return () => {
+      stopped = true;
+      window.clearInterval(intervalId);
+    };
+  }, [connectionState, userEmail]);
 
   // Connection status mapping
   const getConnectionState = (): ConnectionState => {
@@ -266,6 +382,7 @@ export function VoicePage() {
     if (connectionState === "connected") {
       if (realtime.status === "ready") return "connected";
       if (realtime.status === "connecting") return "connecting";
+      if (realtime.status === "error") return "error";
     }
     if (connectionState === "ended") return "ended";
     return connectionState;
@@ -370,23 +487,23 @@ export function VoicePage() {
                 src={vaaniiPersona}
                 alt="Vaanii"
                 className={`w-full h-full rounded-full object-cover border-4 transition-all ${
-                  realtime.isSpeaking ? "border-primary/50 scale-105" : "border-primary/20"
+                  realtime.isPlaying ? "border-amber-200/70 scale-105 shadow-[0_0_40px_rgba(217,164,87,0.2)]" : "border-white/20"
                 }`}
               />
-              {realtime.isSpeaking && (
+              {realtime.isPlaying && (
                 <div className="absolute inset-0 rounded-full bg-primary/20 animate-pulse" />
               )}
             </div>
             
             {/* Status indicator */}
             <div className="mb-8">
-              {realtime.isListening && (
+              {realtime.isCapturing && (
                 <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary">
                   <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
                   <span className="text-sm font-medium">Listening...</span>
                 </div>
               )}
-              {realtime.isSpeaking && (
+              {realtime.isPlaying && (
                 <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary">
                   <Volume2 className="h-4 w-4" />
                   <span className="text-sm font-medium">Speaking...</span>
@@ -400,7 +517,7 @@ export function VoicePage() {
                 <div
                   key={i}
                   className={`w-1 rounded-full transition-all ${
-                    realtime.isListening || realtime.isSpeaking
+                    realtime.isCapturing || realtime.isPlaying
                       ? "bg-primary"
                       : "bg-border"
                   }`}
@@ -414,9 +531,9 @@ export function VoicePage() {
             
             {/* Controls */}
             <div className="flex items-center justify-center gap-4">
-              {realtime.isSpeaking && (
+              {realtime.isPlaying && (
                 <button
-                  onClick={() => realtime.interrupt()}
+                  onClick={() => realtime.cancelResponse()}
                   className="p-4 rounded-full bg-background border border-border hover:border-primary/50 transition-colors text-muted-foreground hover:text-foreground"
                   title="Interrupt"
                 >
@@ -495,8 +612,8 @@ export function VoicePage() {
             </div>
           </div>
           <div className="rounded-3xl border border-white/[0.08] bg-white/[0.035] p-5">
-            <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-medium text-white/85">Conversation</h2>{transcript.length > 0 && <button onClick={() => setTranscript([])} className="text-xs text-white/40 hover:text-white/80">Clear</button>}</div>
-            {transcript.length > 0 ? <div className="max-h-[360px] space-y-4 overflow-y-auto pr-1">{transcript.map((msg, i) => <div key={i} className="border-l border-white/10 pl-3"><p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-amber-100/65">{msg.role === "assistant" ? "Vaanii" : "You"}</p><p className="text-sm leading-6 text-white/65">{msg.content}</p></div>)}</div> : <div className="rounded-2xl border border-dashed border-white/10 px-4 py-6 text-center"><AudioLines className="mx-auto mb-2 h-5 w-5 text-white/25"/><p className="text-xs leading-5 text-white/40">Your conversation will appear here as you speak.</p></div>}
+            <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-medium text-white/85">Conversation</h2>{(transcript.length > 0 || liveUserText) && <button onClick={() => { setTranscript([]); setLiveUserText(""); }} className="text-xs text-white/40 hover:text-white/80">Clear</button>}</div>
+            {transcript.length > 0 || liveUserText ? <div className="max-h-[360px] space-y-4 overflow-y-auto pr-1">{transcript.map((msg, i) => <div key={i} className="border-l border-white/10 pl-3"><p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-amber-100/65">{msg.role === "assistant" ? "Vaanii" : "You"}</p><p className="text-sm leading-6 text-white/65">{msg.content}</p></div>)}{liveUserText && <div className="border-l border-amber-200/50 pl-3"><p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-amber-100/65">You · live</p><p aria-live="polite" className="text-sm leading-6 text-white/85">{liveUserText}</p></div>}</div> : <div className="rounded-2xl border border-dashed border-white/10 px-4 py-6 text-center"><AudioLines className="mx-auto mb-2 h-5 w-5 text-white/25"/><p className="text-xs leading-5 text-white/40">Your conversation will appear here as you speak.</p></div>}
           </div>
           <p className="px-2 text-[11px] leading-5 text-white/30">Astrology guidance is for reflection and personal insight.</p>
         </aside>
@@ -567,6 +684,17 @@ export function VoicePage() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+      {showCreditsDialog && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="voice-credits-title">
+          <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#191715] p-7 text-center shadow-2xl">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-200/10 text-amber-200"><AudioLines className="h-5 w-5" /></div>
+            <h2 id="voice-credits-title" className="font-display text-2xl text-white">Voice credits used</h2>
+            <p className="mt-2 text-sm leading-6 text-white/55">You’ve used your available credits. Purchase extra credits to continue your conversation.</p>
+            <PricingDialog className="mt-6 w-full rounded-xl bg-gradient-to-r from-amber-200 to-amber-400 px-5 py-3 font-semibold text-stone-950 hover:brightness-105">Purchase extra credits</PricingDialog>
+            <button onClick={() => { setShowCreditsDialog(false); navigate({ to: "/dashboard" }); }} className="mt-3 w-full rounded-xl border border-white/10 px-5 py-3 text-sm text-white/65 hover:bg-white/5">Maybe later</button>
           </div>
         </div>
       )}

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { initializeApp } from "firebase/app";
-import { getFirestore, doc, getDoc, runTransaction, increment } from "firebase/firestore";
+import { getFirestore, doc, runTransaction, increment } from "firebase/firestore";
 import { gateway } from "@ai-sdk/gateway";
 
 const firebaseConfig = {
@@ -21,8 +21,8 @@ function emailToDocId(email: string) {
   return email.replace(/\./g, ",");
 }
 
-const VOICE_SESSIONS_KEY = "astrovaanii_voice_sessions";
 const MAX_CONCURRENT_SESSIONS = 1;
+const STARTER_VOICE_CREDITS = 3;
 
 async function handleSetup(request: Request) {
   const email = new URL(request.url).searchParams.get("email")?.trim();
@@ -46,7 +46,6 @@ async function handleSetup(request: Request) {
     });
   }
 
-  let questionsRemaining = 0;
   let userRef: ReturnType<typeof doc> | null = null;
 
   if (!isFree) {
@@ -59,7 +58,9 @@ async function handleSetup(request: Request) {
           throw new Error("USER_NOT_FOUND");
         }
         const data = snap.data();
-        const remaining = data.questionsRemaining ?? 0;
+        let remaining = Number(data.questionsRemaining ?? 0);
+        const grantStarter = data.voiceStarterCreditsGranted !== true;
+        if (grantStarter) remaining += STARTER_VOICE_CREDITS;
         if (remaining <= 0) {
           return { allowed: false, remaining: 0 };
         }
@@ -70,13 +71,15 @@ async function handleSetup(request: Request) {
           return { allowed: false, remaining, reason: "MAX_CONCURRENT_SESSIONS" };
         }
 
-        transaction.update(userRef!, { 
-          questionsRemaining: increment(-1),
+        transaction.update(userRef!, {
+          questionsRemaining: grantStarter ? remaining : increment(0),
           activeVoiceSessions: increment(1),
+          voiceStarterCreditsGranted: true,
+          voiceSessionStartedAt: Date.now(),
+          voiceLastChargedAt: Date.now(),
         });
-        return { allowed: true, remaining: remaining - 1 };
+        return { allowed: true, remaining };
       });
-      questionsRemaining = result.remaining;
       if (!result.allowed) {
         if (result.reason === "MAX_CONCURRENT_SESSIONS") {
           return new Response(
@@ -145,6 +148,8 @@ async function handleSetup(request: Request) {
         await userRef.update({ 
           questionsRemaining: increment(1),
           activeVoiceSessions: increment(-1),
+          voiceSessionStartedAt: null,
+          voiceLastChargedAt: null,
         });
       } catch {
         /* non-critical */
