@@ -74,16 +74,36 @@ const languages = [
 ];
 
 function Nav() {
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 50);
+    };
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   return (
-    <header className="sticky top-0 z-40 backdrop-blur-md bg-background/70 border-b border-border/50">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+    <header
+      className={`sticky top-0 z-40 backdrop-blur-md bg-background/70 border-b border-border/50 transition-all duration-300 ${
+        scrolled ? "h-12" : "h-16"
+      }`}
+    >
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 h-full">
         <a href="#top" className="flex items-center gap-2">
-          <img src={brandIcon} alt="" width={32} height={32} className="h-8 w-8" />
-          <span className="font-display text-lg">
+          <img
+            src={brandIcon}
+            alt=""
+            width={32}
+            height={32}
+            className={`transition-all duration-300 ${scrolled ? "h-6 w-6" : "h-8 w-8"}`}
+          />
+          <span className={`font-display transition-all duration-300 ${scrolled ? "text-base" : "text-lg"}`}>
             Astro<span className="text-primary">Vaanii</span>
           </span>
         </a>
-        <nav className="hidden gap-8 text-sm text-muted-foreground md:flex">
+        <nav className={`hidden gap-8 text-muted-foreground md:flex transition-all duration-300 ${scrolled ? "text-xs" : "text-sm"}`}>
           <a href="#meet" className="hover:text-foreground">
             Meet Vaanii
           </a>
@@ -99,7 +119,9 @@ function Nav() {
         </nav>
         <Link
           to="/signup"
-          className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+          className={`rounded-full bg-primary font-medium text-primary-foreground hover:opacity-90 transition-all duration-300 ${
+            scrolled ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-sm"
+          }`}
         >
           Start chat
         </Link>

@@ -324,12 +324,17 @@ function AiPrashnaKundliPage() {
             Astro<span className="text-primary">Vaanii</span>
           </span>
         </Link>
-        <Link
-          to="/tools"
-          className="text-sm text-muted-foreground transition hover:text-foreground"
-        >
-          All tools
-        </Link>
+        <nav className="flex items-center gap-4 text-sm text-muted-foreground">
+          <Link to="/tools" className="hidden transition-colors hover:text-foreground sm:block">
+            All tools
+          </Link>
+          <Link
+            to="/signup"
+            className="rounded-full bg-primary px-5 py-2 font-medium text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            Ask Vaanii
+          </Link>
+        </nav>
       </header>
 
       <section className="relative overflow-hidden border-b border-border pb-20 pt-10">

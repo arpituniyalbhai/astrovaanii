@@ -35,6 +35,7 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TermsAndConditionsRouteImport } from './routes/terms-and-conditions'
 import { Route as ToolsRouteImport } from './routes/tools'
 import { Route as VimshottariDashaCalculatorRouteImport } from './routes/vimshottari-dasha-calculator'
+import { Route as VoiceRouteImport } from './routes/voice'
 import { Route as ApiAiPanditRouteImport } from './routes/api/ai-pandit'
 import { Route as ApiBabyNameRouteImport } from './routes/api/baby-name'
 import { Route as ApiCareerReadingRouteImport } from './routes/api/career-reading'
@@ -53,6 +54,8 @@ import { Route as BlogsHowAiReadsYourBirthChartRouteImport } from './routes/blog
 import { Route as BlogsTop5AiAstrologyPlatformInIndiaRouteImport } from './routes/blogs/top-5-ai-astrology-platform-in-india'
 import { Route as BlogsWhatIsAiAstrologerRouteImport } from './routes/blogs/what-is-ai-astrologer'
 import { Route as BlogsWhatIsLagnaInAstrologyRouteImport } from './routes/blogs/what-is-lagna-in-astrology'
+import { Route as ApiVoiceEndRouteImport } from './routes/api/voice.end'
+import { Route as ApiVoiceSetupRouteImport } from './routes/api/voice.setup'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -187,6 +190,11 @@ const VimshottariDashaCalculatorRoute =
     path: '/vimshottari-dasha-calculator',
     getParentRoute: () => rootRouteImport,
   } as any)
+const VoiceRoute = VoiceRouteImport.update({
+  id: '/voice',
+  path: '/voice',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAiPanditRoute = ApiAiPanditRouteImport.update({
   id: '/api/ai-pandit',
   path: '/api/ai-pandit',
@@ -280,6 +288,16 @@ const BlogsWhatIsLagnaInAstrologyRoute =
     path: '/blogs/what-is-lagna-in-astrology',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiVoiceEndRoute = ApiVoiceEndRouteImport.update({
+  id: '/api/voice/end',
+  path: '/api/voice/end',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVoiceSetupRoute = ApiVoiceSetupRouteImport.update({
+  id: '/api/voice/setup',
+  path: '/api/voice/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -308,6 +326,7 @@ export interface FileRoutesByFullPath {
   '/terms-and-conditions': typeof TermsAndConditionsRoute
   '/tools': typeof ToolsRoute
   '/vimshottari-dasha-calculator': typeof VimshottariDashaCalculatorRoute
+  '/voice': typeof VoiceRoute
   '/api/ai-pandit': typeof ApiAiPanditRoute
   '/api/baby-name': typeof ApiBabyNameRoute
   '/api/career-reading': typeof ApiCareerReadingRoute
@@ -326,6 +345,8 @@ export interface FileRoutesByFullPath {
   '/blogs/what-is-ai-astrologer': typeof BlogsWhatIsAiAstrologerRoute
   '/blogs/what-is-lagna-in-astrology': typeof BlogsWhatIsLagnaInAstrologyRoute
   '/blogs/': typeof BlogsIndexRoute
+  '/api/voice/end': typeof ApiVoiceEndRoute
+  '/api/voice/setup': typeof ApiVoiceSetupRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -354,6 +375,7 @@ export interface FileRoutesByTo {
   '/terms-and-conditions': typeof TermsAndConditionsRoute
   '/tools': typeof ToolsRoute
   '/vimshottari-dasha-calculator': typeof VimshottariDashaCalculatorRoute
+  '/voice': typeof VoiceRoute
   '/api/ai-pandit': typeof ApiAiPanditRoute
   '/api/baby-name': typeof ApiBabyNameRoute
   '/api/career-reading': typeof ApiCareerReadingRoute
@@ -372,6 +394,8 @@ export interface FileRoutesByTo {
   '/blogs/what-is-ai-astrologer': typeof BlogsWhatIsAiAstrologerRoute
   '/blogs/what-is-lagna-in-astrology': typeof BlogsWhatIsLagnaInAstrologyRoute
   '/blogs': typeof BlogsIndexRoute
+  '/api/voice/end': typeof ApiVoiceEndRoute
+  '/api/voice/setup': typeof ApiVoiceSetupRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -401,6 +425,7 @@ export interface FileRoutesById {
   '/terms-and-conditions': typeof TermsAndConditionsRoute
   '/tools': typeof ToolsRoute
   '/vimshottari-dasha-calculator': typeof VimshottariDashaCalculatorRoute
+  '/voice': typeof VoiceRoute
   '/api/ai-pandit': typeof ApiAiPanditRoute
   '/api/baby-name': typeof ApiBabyNameRoute
   '/api/career-reading': typeof ApiCareerReadingRoute
@@ -419,6 +444,8 @@ export interface FileRoutesById {
   '/blogs/what-is-ai-astrologer': typeof BlogsWhatIsAiAstrologerRoute
   '/blogs/what-is-lagna-in-astrology': typeof BlogsWhatIsLagnaInAstrologyRoute
   '/blogs/': typeof BlogsIndexRoute
+  '/api/voice/end': typeof ApiVoiceEndRoute
+  '/api/voice/setup': typeof ApiVoiceSetupRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -449,6 +476,7 @@ export interface FileRouteTypes {
     | '/terms-and-conditions'
     | '/tools'
     | '/vimshottari-dasha-calculator'
+    | '/voice'
     | '/api/ai-pandit'
     | '/api/baby-name'
     | '/api/career-reading'
@@ -467,6 +495,8 @@ export interface FileRouteTypes {
     | '/blogs/what-is-ai-astrologer'
     | '/blogs/what-is-lagna-in-astrology'
     | '/blogs/'
+    | '/api/voice/end'
+    | '/api/voice/setup'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -495,6 +525,7 @@ export interface FileRouteTypes {
     | '/terms-and-conditions'
     | '/tools'
     | '/vimshottari-dasha-calculator'
+    | '/voice'
     | '/api/ai-pandit'
     | '/api/baby-name'
     | '/api/career-reading'
@@ -513,6 +544,8 @@ export interface FileRouteTypes {
     | '/blogs/what-is-ai-astrologer'
     | '/blogs/what-is-lagna-in-astrology'
     | '/blogs'
+    | '/api/voice/end'
+    | '/api/voice/setup'
   id:
     | '__root__'
     | '/'
@@ -541,6 +574,7 @@ export interface FileRouteTypes {
     | '/terms-and-conditions'
     | '/tools'
     | '/vimshottari-dasha-calculator'
+    | '/voice'
     | '/api/ai-pandit'
     | '/api/baby-name'
     | '/api/career-reading'
@@ -559,6 +593,8 @@ export interface FileRouteTypes {
     | '/blogs/what-is-ai-astrologer'
     | '/blogs/what-is-lagna-in-astrology'
     | '/blogs/'
+    | '/api/voice/end'
+    | '/api/voice/setup'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -588,6 +624,7 @@ export interface RootRouteChildren {
   TermsAndConditionsRoute: typeof TermsAndConditionsRoute
   ToolsRoute: typeof ToolsRoute
   VimshottariDashaCalculatorRoute: typeof VimshottariDashaCalculatorRoute
+  VoiceRoute: typeof VoiceRoute
   ApiAiPanditRoute: typeof ApiAiPanditRoute
   ApiBabyNameRoute: typeof ApiBabyNameRoute
   ApiCareerReadingRoute: typeof ApiCareerReadingRoute
@@ -606,6 +643,8 @@ export interface RootRouteChildren {
   BlogsWhatIsAiAstrologerRoute: typeof BlogsWhatIsAiAstrologerRoute
   BlogsWhatIsLagnaInAstrologyRoute: typeof BlogsWhatIsLagnaInAstrologyRoute
   BlogsIndexRoute: typeof BlogsIndexRoute
+  ApiVoiceEndRoute: typeof ApiVoiceEndRoute
+  ApiVoiceSetupRoute: typeof ApiVoiceSetupRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -792,6 +831,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VimshottariDashaCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/voice': {
+      id: '/voice'
+      path: '/voice'
+      fullPath: '/voice'
+      preLoaderRoute: typeof VoiceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/ai-pandit': {
       id: '/api/ai-pandit'
       path: '/api/ai-pandit'
@@ -918,6 +964,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogsWhatIsLagnaInAstrologyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/voice/end': {
+      id: '/api/voice/end'
+      path: '/api/voice/end'
+      fullPath: '/api/voice/end'
+      preLoaderRoute: typeof ApiVoiceEndRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/voice/setup': {
+      id: '/api/voice/setup'
+      path: '/api/voice/setup'
+      fullPath: '/api/voice/setup'
+      preLoaderRoute: typeof ApiVoiceSetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -949,6 +1009,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsAndConditionsRoute: TermsAndConditionsRoute,
   ToolsRoute: ToolsRoute,
   VimshottariDashaCalculatorRoute: VimshottariDashaCalculatorRoute,
+  VoiceRoute: VoiceRoute,
   ApiAiPanditRoute: ApiAiPanditRoute,
   ApiBabyNameRoute: ApiBabyNameRoute,
   ApiCareerReadingRoute: ApiCareerReadingRoute,
@@ -968,6 +1029,8 @@ const rootRouteChildren: RootRouteChildren = {
   BlogsWhatIsAiAstrologerRoute: BlogsWhatIsAiAstrologerRoute,
   BlogsWhatIsLagnaInAstrologyRoute: BlogsWhatIsLagnaInAstrologyRoute,
   BlogsIndexRoute: BlogsIndexRoute,
+  ApiVoiceEndRoute: ApiVoiceEndRoute,
+  ApiVoiceSetupRoute: ApiVoiceSetupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

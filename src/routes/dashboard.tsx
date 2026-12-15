@@ -9,7 +9,7 @@ import vaaniiPersona from "@/assets/vaanii-persona.jpg";
 import brandIcon from "@/assets/astrovaanii-logo.png";
 import { FreeTools, FreeToolsNavButton } from "@/components/free-Tools";
 import { VedicTarotNavButton, VedicTarotReading } from "@/components/VedicTarotReading";
-import { ArrowUp, FileText } from "lucide-react";
+import { ArrowUp, FileText, Mic } from "lucide-react";
 import { PricingDialog } from "@/components/PricingDialog";
 import relationshipReportImage from "@/assets/report-kundli.jpg";
 import wealthReportImage from "@/assets/report-wealth.jpg";
@@ -353,6 +353,16 @@ function DashboardPage() {
               </svg>
               Chat
             </button>
+            <button
+              onClick={() => {
+                navigate({ to: "/voice" });
+                setIsSidebarOpen(false);
+              }}
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:bg-background/50 hover:text-foreground"
+            >
+              <Mic width={18} height={18} aria-hidden="true" />
+              Voice Chat
+            </button>
             <PricingDialog
               onTriggerClick={() => setIsSidebarOpen(false)}
               className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:bg-background/50 hover:text-foreground"
@@ -515,6 +525,13 @@ function DashboardPage() {
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
               </svg>
               Chat
+            </button>
+            <button
+              onClick={() => navigate({ to: "/voice" })}
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:bg-background/50 hover:text-foreground"
+            >
+              <Mic width={18} height={18} aria-hidden="true" />
+              Voice Chat
             </button>
             <PricingDialog
               className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:bg-background/50 hover:text-foreground"
