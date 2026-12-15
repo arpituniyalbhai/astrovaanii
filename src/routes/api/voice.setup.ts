@@ -25,11 +25,8 @@ const VOICE_SESSIONS_KEY = "astrovaanii_voice_sessions";
 const MAX_CONCURRENT_SESSIONS = 1;
 
 async function handleSetup(request: Request) {
-  const data = (await request.json()) as {
-    email?: string;
-    isFree?: boolean;
-  };
-  const { email, isFree } = data;
+  const email = new URL(request.url).searchParams.get("email")?.trim();
+  const isFree = false;
 
   if (!email) {
     return new Response(JSON.stringify({ error: "Authentication required" }), {
@@ -135,30 +132,11 @@ async function handleSetup(request: Request) {
 
   try {
     // Generate a short-lived realtime token using Vercel AI Gateway
-    const token = await gateway.experimental_realtime.getToken({
+    const tokenResponse = await gateway.experimental_realtime.getToken({
       apiKey,
       model: "google/gemini-3.8-live",
     });
-
-    const todayStr = new Date().toLocaleDateString("en-IN", {
-      timeZone: "Asia/Kolkata",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-
-    return new Response(
-      JSON.stringify({
-        token,
-        model: "google/gemini-3.8-live",
-        questionsRemaining,
-        currentDate: todayStr,
-      }),
-      {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      },
-    );
+    return Response.json(tokenResponse);
   } catch (err) {
     console.error("Gateway token generation failed:", err);
     // Refund credit on token generation failure

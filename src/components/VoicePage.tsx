@@ -84,7 +84,7 @@ export function VoicePage() {
   // Realtime hook - configured with voice selection
   const realtime = useRealtime({
     model: gateway.experimental_realtime("google/gemini-3.8-live"),
-    api: { token: "/api/voice/setup" },
+    api: { token: userEmail ? `/api/voice/setup?email=${encodeURIComponent(userEmail)}` : "/api/voice/setup" },
     sessionConfig: {
       instructions: buildSystemContext() || "You are Vaanii, a Vedic astrology assistant. Answer naturally and conversationally, matching the user's language.",
       voice: selectedVoice,
@@ -179,34 +179,8 @@ export function VoicePage() {
       source.connect(analyser);
       analyserRef.current = analyser;
       
-      const setupRes = await fetch("/api/voice/setup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: userEmail, isFree: false }),
-      });
-      
-      const setupData = await setupRes.json();
-      
-      if (!setupRes.ok) {
-        if (setupData.error === "NO_CREDITS") {
-          setError("You've run out of credits. Please purchase more to continue.");
-        } else if (setupData.error === "MAX_CONCURRENT_SESSIONS") {
-          setError("You already have an active voice session.");
-        } else {
-          setError(setupData.message || "Failed to start session");
-        }
-        setConnectionState("error");
-        // Release microphone and audio resources when setup fails.
-        stream.getTracks().forEach((track) => track.stop());
-        mediaStreamRef.current = null;
-        await audioContext.close().catch(() => undefined);
-        audioContextRef.current = null;
-        return;
-      }
-      
-      setSessionToken(setupData.token);
-      // Keep the microphone stream attached when the SDK fetches its short-lived
-      // token from the setup endpoint.
+      // The SDK calls the setup route once to mint a short-lived token. The route
+      // reads AI_GATEWAY_API_KEY from Vercel's server runtime environment.
       await realtime.connect({ stream, capture: true });
       setConnectionState("connected");
       setSessionStartTime(Date.now());
