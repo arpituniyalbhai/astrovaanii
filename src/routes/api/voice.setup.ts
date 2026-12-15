@@ -22,7 +22,7 @@ function emailToDocId(email: string) {
 }
 
 const MAX_CONCURRENT_SESSIONS = 1;
-const STARTER_VOICE_CREDITS = 3;
+const STARTER_VOICE_CREDITS = 2;
 
 async function handleSetup(request: Request) {
   const email = new URL(request.url).searchParams.get("email")?.trim();

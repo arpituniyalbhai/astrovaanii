@@ -351,6 +351,7 @@ export function VoicePage() {
   useEffect(() => {
     if (connectionState !== "connected" || !userEmail) return;
     let stopped = false;
+    let timeoutId: number;
     const chargeCredits = async () => {
       try {
         const response = await fetch(`/api/voice/charge?email=${encodeURIComponent(userEmail)}`, {
@@ -363,15 +364,18 @@ export function VoicePage() {
           setError("Your voice credits are used up. Purchase more credits to continue.");
           await endSessionRef.current();
           setConnectionState("error");
+          return;
         }
       } catch (chargeError) {
         console.error("Unable to check voice credit balance:", chargeError);
       }
+      if (!stopped) timeoutId = window.setTimeout(chargeCredits, 60_000);
     };
-    const intervalId = window.setInterval(chargeCredits, 5_000);
+    // First reconciliation is at 50 seconds; subsequent checks happen once a minute.
+    timeoutId = window.setTimeout(chargeCredits, 50_000);
     return () => {
       stopped = true;
-      window.clearInterval(intervalId);
+      window.clearTimeout(timeoutId);
     };
   }, [connectionState, userEmail]);
 
@@ -461,7 +465,7 @@ export function VoicePage() {
             </p>
             <button
               onClick={startSession}
-              className="group flex items-center gap-3 rounded-2xl bg-gradient-to-br from-amber-200 to-amber-400 px-7 py-4 font-semibold text-stone-950 shadow-[0_10px_40px_rgba(217,164,87,0.2)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_48px_rgba(217,164,87,0.3)] disabled:opacity-60"
+              className="group mx-auto flex items-center justify-center gap-3 rounded-2xl bg-gradient-to-br from-amber-200 to-amber-400 px-7 py-4 font-semibold text-stone-950 shadow-[0_10px_40px_rgba(217,164,87,0.2)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_48px_rgba(217,164,87,0.3)] disabled:opacity-60"
             >
               <Mic className="h-5 w-5" />
               Start Conversation
@@ -471,10 +475,23 @@ export function VoicePage() {
         
         {/* Connecting state */}
         {currentConnectionState === "connecting" && (
-          <div className="text-center">
-            <div className="w-20 h-20 mx-auto mb-6 rounded-full border-4 border-primary/30 border-t-primary animate-spin" />
-            <h2 className="font-display text-2xl text-foreground mb-2">Connecting...</h2>
-            <p className="text-muted-foreground">Setting up your voice session</p>
+          <div className="w-full max-w-md text-center">
+            <div className="relative mx-auto mb-9 grid h-40 w-40 place-items-center">
+              <span className="absolute inset-0 animate-ping rounded-full border border-amber-200/20 [animation-duration:2.8s]" />
+              <span className="absolute inset-3 animate-[spin_8s_linear_infinite] rounded-full border border-dashed border-amber-100/25" />
+              <span className="absolute inset-6 animate-pulse rounded-full bg-amber-200/[0.08] blur-xl" />
+              <img src={vaaniiPersona} alt="Vaanii" className="relative h-24 w-24 rounded-full border border-amber-100/40 object-cover p-1 shadow-[0_0_45px_rgba(217,164,87,0.2)]" />
+              <span className="absolute right-5 top-7 h-2 w-2 animate-pulse rounded-full bg-amber-100" />
+              <span className="absolute bottom-6 left-5 h-1.5 w-1.5 animate-pulse rounded-full bg-orange-200 [animation-delay:500ms]" />
+            </div>
+            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-100/65">Preparing your private session</p>
+            <h2 className="font-display text-3xl tracking-tight text-white">Connecting to Vaanii</h2>
+            <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-white/45">We’re checking your voice credits, opening a secure audio session, and getting your microphone ready.</p>
+            <div className="mx-auto mt-8 flex max-w-xs items-center justify-center gap-2">
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((bar) => <span key={bar} className="h-5 w-1 origin-center animate-pulse rounded-full bg-gradient-to-t from-amber-500/35 to-amber-100/80" style={{ animationDelay: `${bar * 90}ms`, animationDuration: "900ms" }} />)}
+            </div>
+            <div className="mx-auto mt-8 h-1 w-48 overflow-hidden rounded-full bg-white/[0.08]"><div className="h-full w-1/3 animate-[voice-progress_1.6s_ease-in-out_infinite] rounded-full bg-gradient-to-r from-amber-300/40 via-amber-100 to-amber-300/40" /></div>
+            <style>{"@keyframes voice-progress { 0% { transform: translateX(-120%); } 100% { transform: translateX(420%); } }"}</style>
           </div>
         )}
         
