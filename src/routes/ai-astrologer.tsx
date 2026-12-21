@@ -266,20 +266,18 @@ function AiAstrologerPage() {
             const json = JSON.parse(data);
             const choice = json.choices?.[0];
             const delta = choice?.delta;
-            const message = choice?.message;
-            // With reasoning_format: "parsed", reasoning might be in message.reasoning or delta.reasoning
-            // Content is in delta.content
             const content = delta?.content;
-            const reasoning = delta?.reasoning || message?.reasoning;
             if (content) {
               full += content;
-            }
-            if (reasoning) {
-              console.log("Reasoning:", reasoning);
+              onToken(full);
             }
           } catch {}
         }
       }
+    }
+
+    if (!full.trim()) {
+      throw new Error("The AI response contained no answer.");
     }
   };
 
@@ -391,10 +389,6 @@ function AiAstrologerPage() {
 
     isSendingRef.current = true;
 
-    // Mark free chat as used
-    localStorage.setItem(FREE_CHAT_USED_KEY, 'true');
-    setHasUsedFreeChat(true);
-
     const userMessage: Message = {
       id: Date.now().toString(),
       type: "user",
@@ -425,12 +419,12 @@ function AiAstrologerPage() {
       }
     })
       .then(() => {
-        isSendingRef.current = false;
+        // Consume the free question only after an answer has arrived.
+        localStorage.setItem(FREE_CHAT_USED_KEY, 'true');
+        setHasUsedFreeChat(true);
       })
       .catch((err) => {
         console.error("Chat error:", err);
-        setMinLoading(false);
-        isSendingRef.current = false;
         const errorMsg = `I'm sorry, ${name}. I'm having trouble connecting right now. Please try again.`;
         if (botIdRef.current) {
           setMessages((prev) =>
@@ -442,6 +436,10 @@ function AiAstrologerPage() {
             { id: (Date.now() + 1).toString(), type: "bot", content: errorMsg, timestamp: new Date() },
           ]);
         }
+      })
+      .finally(() => {
+        setMinLoading(false);
+        isSendingRef.current = false;
       });
   };
 
@@ -688,7 +686,7 @@ function AiAstrologerPage() {
                   />
                   <button
                     onClick={handleSendMessage}
-                    disabled={!inputValue.trim()}
+                    disabled={!inputValue.trim() || isTyping}
                     className="rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/25 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                   >
                     Send
