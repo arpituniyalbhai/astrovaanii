@@ -31,6 +31,7 @@ export function VoicePage() {
   const [connectionState, setConnectionState] = useState<ConnectionState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [showCreditsDialog, setShowCreditsDialog] = useState(false);
+  const [showPricingDialog, setShowPricingDialog] = useState(false);
   const [sessionStartTime, setSessionStartTime] = useState<number | null>(null);
   const [sessionToken, setSessionToken] = useState<string | null>(null);
   
@@ -710,11 +711,21 @@ export function VoicePage() {
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-200/10 text-amber-200"><AudioLines className="h-5 w-5" /></div>
             <h2 id="voice-credits-title" className="font-display text-2xl text-white">Voice credits used</h2>
             <p className="mt-2 text-sm leading-6 text-white/55">You’ve used your available credits. Purchase extra credits to continue your conversation.</p>
-            <PricingDialog className="mt-6 w-full rounded-xl bg-gradient-to-r from-amber-200 to-amber-400 px-5 py-3 font-semibold text-stone-950 hover:brightness-105">Purchase extra credits</PricingDialog>
+            <button
+              type="button"
+              onClick={() => {
+                setShowCreditsDialog(false);
+                setShowPricingDialog(true);
+              }}
+              className="mt-6 w-full rounded-xl bg-gradient-to-r from-amber-200 to-amber-400 px-5 py-3 font-semibold text-stone-950 hover:brightness-105"
+            >
+              Purchase extra credits
+            </button>
             <button onClick={() => { setShowCreditsDialog(false); navigate({ to: "/dashboard" }); }} className="mt-3 w-full rounded-xl border border-white/10 px-5 py-3 text-sm text-white/65 hover:bg-white/5">Maybe later</button>
           </div>
         </div>
       )}
+      <PricingDialog open={showPricingDialog} onOpenChange={setShowPricingDialog} hideTrigger />
     </div>
   );
 }
